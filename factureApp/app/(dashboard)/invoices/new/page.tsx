@@ -24,13 +24,35 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { Plus, Trash2, Save, ArrowLeft, Loader2 } from "lucide-react"
+import { Plus, Trash2, Save, ArrowLeft, Loader2, HelpCircle } from "lucide-react"
 import axiosInstance from "@/lib/axiosInstance"
 import { toast } from "@/hooks/use-toast"
 import { autoPrintReceipt } from "@/lib/printService"
 import { DescriptionAutocomplete } from "../../../../factures/components/invoices/description-autocomplete"
 import { ProductPicker } from "@/components/stock/ProductPicker"
 import type { Product } from "@/lib/stockTypes"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  AIB_RATES,
+  INVOICE_TYPES,
+  TAX_GROUPS,
+  type TaxGroup,
+  resolveTaxGroup,
+  taxGroupToVatRate,
+} from "@/lib/invoiceReference"
+
+// Petite bulle d'aide réutilisable : affiche la description e-MECeF au survol,
+// pour que l'utilisateur sache quand utiliser chaque option.
+function HelpTooltip({ text }: { text: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <HelpCircle className="h-3.5 w-3.5 shrink-0 cursor-help text-muted-foreground" />
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64 text-left">{text}</TooltipContent>
+    </Tooltip>
+  )
+}
 
 type Customer = {
   id: number
@@ -50,6 +72,8 @@ type InvoiceItem = {
   quantity: number
   unit_price: number
   vat_rate: number
+  tax_group: TaxGroup
+  specific_tax: number
   // Renseignés uniquement si la ligne vient du catalogue produit (module
   // Stock & Vente, plan Business) — nuls pour une ligne en saisie libre.
   product_id?: number | null
@@ -68,6 +92,8 @@ type InvoiceResponse = {
     quantity: number
     unit_price: string
     vat_rate: string
+    tax_group?: TaxGroup
+    specific_tax?: string
   }>
 }
 
@@ -77,6 +103,8 @@ const defaultLine: InvoiceItem = {
   quantity: 1,
   unit_price: 0,
   vat_rate: 0.18,
+  tax_group: "B",
+  specific_tax: 0,
   product_id: null,
   location_id: null,
 }
@@ -94,8 +122,9 @@ const getLineTotalHT = (line: Pick<InvoiceItem, "quantity" | "unit_price">) =>
 const getLineTotalTVA = (line: Pick<InvoiceItem, "quantity" | "unit_price" | "vat_rate">) =>
   roundAmount(getLineTotalHT(line) * line.vat_rate)
 
-const getLineTotalTTC = (line: Pick<InvoiceItem, "quantity" | "unit_price" | "vat_rate">) =>
-  roundAmount(getLineTotalHT(line) + getLineTotalTVA(line))
+const getLineTotalTTC = (
+  line: Pick<InvoiceItem, "quantity" | "unit_price" | "vat_rate" | "specific_tax">
+) => roundAmount(getLineTotalHT(line) + getLineTotalTVA(line) + (line.specific_tax || 0))
 
 export default function NewInvoicePage() {
   const router = useRouter()
@@ -121,6 +150,10 @@ export default function NewInvoicePage() {
   // ✅ Coché par défaut : imprime le ticket et marque la facture payée à la création
   const [autoPrintTicket, setAutoPrintTicket] = useState(true)
   const [printing, setPrinting] = useState(false)
+  // ✅ Facture de vente à l'exportation (client hors du Bénin) -> type EV
+  const [isExport, setIsExport] = useState(false)
+  // ✅ AIB (Acompte sur Impôt sur le Bénéfice) : null = N/A, sinon 1 ou 5
+  const [aibRate, setAibRate] = useState<number | null>(null)
 
   useEffect(() => {
     if (isEditMode) return
@@ -182,13 +215,18 @@ export default function NewInvoicePage() {
           setDueDate(toDateInputValue(invoice.echeance_at))
           setLines(
             invoice.items.length > 0
-              ? invoice.items.map((item) => ({
-                  id: String(item.id),
-                  description: item.description,
-                  quantity: item.quantity,
-                  unit_price: Number(item.unit_price),
-                  vat_rate: Number(item.vat_rate),
-                }))
+              ? invoice.items.map((item) => {
+                  const vat_rate = Number(item.vat_rate)
+                  return {
+                    id: String(item.id),
+                    description: item.description,
+                    quantity: item.quantity,
+                    unit_price: Number(item.unit_price),
+                    vat_rate,
+                    tax_group: resolveTaxGroup(item.tax_group, vat_rate),
+                    specific_tax: item.specific_tax ? Number(item.specific_tax) : 0,
+                  }
+                })
               : [{ ...defaultLine, id: "1" }]
           )
         }
@@ -226,6 +264,16 @@ export default function NewInvoicePage() {
     )
   }
 
+  // ✅ Le groupe de taxation détermine le taux de TVA appliqué (A = 0%,
+  // B = 18%), conformément aux groupes utilisés par e-MECeF.
+  const updateLineTaxGroup = (id: string, group: TaxGroup) => {
+    setLines((previous) =>
+      previous.map((line) =>
+        line.id === id ? { ...line, tax_group: group, vat_rate: taxGroupToVatRate(group) } : line
+      )
+    )
+  }
+
   // Applique en une seule fois toutes les infos d'un produit sélectionné
   // dans le catalogue (module Stock & Vente) à la ligne concernée.
   const applyProductToLine = (lineId: string, product: Product, locationId: number, availableStock: number) => {
@@ -240,6 +288,7 @@ export default function NewInvoicePage() {
               description: product.name,
               unit_price: Number(product.unit_price),
               vat_rate: Number(product.vat_rate),
+              tax_group: resolveTaxGroup(undefined, Number(product.vat_rate)),
               product_id: product.id,
               location_id: locationId,
             }
@@ -295,6 +344,10 @@ export default function NewInvoicePage() {
           ...item,
           unit_price: roundAmount(item.unit_price),
         })),
+        // ✅ Facture de vente à l'exportation (client hors du Bénin) -> type EV
+        is_export: isExport,
+        // ✅ AIB (Acompte sur Impôt sur le Bénéfice) : null si N/A
+        aib_rate: aibRate,
         // ✅ Uniquement pertinent à la création : normalisation e-MCF automatique
         ...(isEditMode ? {} : { auto_normalize: autoNormalize }),
       }
@@ -461,6 +514,63 @@ export default function NewInvoicePage() {
                       />
                     </div>
                   </div>
+
+                  {!isEditMode && (
+                    <div className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2">
+                      <div className="flex items-start gap-2 rounded-lg border p-3">
+                        <Checkbox
+                          id="is-export"
+                          checked={isExport}
+                          onCheckedChange={(checked) => setIsExport(checked === true)}
+                          className="mt-1"
+                        />
+                        <Label htmlFor="is-export" className="cursor-pointer font-normal flex flex-col items-start gap-1">
+                          <span className="flex items-center gap-1.5 font-medium text-foreground">
+                            Facture à l&apos;exportation
+                            <HelpTooltip
+                              text={`${INVOICE_TYPES.EV.description} ${INVOICE_TYPES.EV.when}`}
+                            />
+                          </span>
+                          <span className="block text-sm text-muted-foreground">
+                            Client situé hors du Bénin — la facture sera transmise à la DGI en
+                            tant que « {INVOICE_TYPES.EV.label} » (type EV) au lieu de FV.
+                          </span>
+                        </Label>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-1.5">
+                          AIB (Acompte sur Impôt sur le Bénéfice)
+                          <HelpTooltip text="L'AIB dépend du régime fiscal et de l'IFU du client. Laissez N/A si vous ne savez pas." />
+                        </Label>
+                        <Select
+                          value={aibRate === null ? "na" : String(aibRate)}
+                          onValueChange={(value) => setAibRate(value === "na" ? null : Number(value))}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {AIB_RATES.map((option) => (
+                              <SelectItem
+                                key={option.label}
+                                value={option.value === null ? "na" : String(option.value)}
+                              >
+                                <span className="flex flex-col">
+                                  <span>{option.label}</span>
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          {aibRate === null
+                            ? AIB_RATES[0].when
+                            : AIB_RATES.find((option) => option.value === aibRate)?.when}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -481,10 +591,21 @@ export default function NewInvoicePage() {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="w-[40%]">Description</TableHead>
+                          <TableHead className="w-[32%]">Description</TableHead>
                           <TableHead>Qté</TableHead>
                           <TableHead>Prix unitaire HT</TableHead>
-                          <TableHead>TVA %</TableHead>
+                          <TableHead>
+                            <span className="flex items-center gap-1">
+                              Groupe de taxation
+                              <HelpTooltip text="Groupe DGI appliqué à l'article : détermine le taux de TVA transmis à e-MCF." />
+                            </span>
+                          </TableHead>
+                          <TableHead>
+                            <span className="flex items-center gap-1">
+                              T.S.
+                              <HelpTooltip text="Taxe spécifique (facultative) : montant total pour la quantité entière de l'article." />
+                            </span>
+                          </TableHead>
                           <TableHead className="text-right">Total TTC</TableHead>
                           <TableHead className="w-[50px]"></TableHead>
                         </TableRow>
@@ -511,6 +632,10 @@ export default function NewInvoicePage() {
                                   updateLine(line.id, "description", template.description)
                                   updateLine(line.id, "unit_price", template.unit_price)
                                   updateLine(line.id, "vat_rate", template.vat_rate)
+                                  updateLineTaxGroup(
+                                    line.id,
+                                    resolveTaxGroup(undefined, template.vat_rate)
+                                  )
                                 }}
                                 className="border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
                               />
@@ -539,23 +664,49 @@ export default function NewInvoicePage() {
                               />
                             </TableCell>
                             <TableCell>
-                              <Select
-                                value={line.vat_rate.toString()}
-                                onValueChange={(value) =>
-                                  updateLine(line.id, "vat_rate", parseFloat(value))
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <div>
+                                    <Select
+                                      value={line.tax_group}
+                                      onValueChange={(value) =>
+                                        updateLineTaxGroup(line.id, value as TaxGroup)
+                                      }
+                                    >
+                                      <SelectTrigger className="w-36 border-0 bg-transparent p-0 shadow-none focus:ring-0">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {(Object.keys(TAX_GROUPS) as TaxGroup[]).map((group) => (
+                                          <SelectItem key={group} value={group}>
+                                            {TAX_GROUPS[group].label}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </TooltipTrigger>
+                                <TooltipContent className="max-w-64 text-left">
+                                  {TAX_GROUPS[line.tax_group].when}
+                                </TooltipContent>
+                              </Tooltip>
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={line.specific_tax || ""}
+                                placeholder="0"
+                                onChange={(event) =>
+                                  updateLine(
+                                    line.id,
+                                    "specific_tax",
+                                    parseFloat(event.target.value) || 0
+                                  )
                                 }
-                              >
-                                <SelectTrigger className="w-20 border-0 bg-transparent p-0 shadow-none focus:ring-0">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="0">0%</SelectItem>
-                                  <SelectItem value="0.05">5%</SelectItem>
-                                  <SelectItem value="0.10">10%</SelectItem>
-                                  <SelectItem value="0.18">18%</SelectItem>
-                                  <SelectItem value="0.20">20%</SelectItem>
-                                </SelectContent>
-                              </Select>
+                                className="w-20 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+                              />
                             </TableCell>
                             <TableCell className="text-right font-medium">
                               {formatCurrency(getLineTotalTTC(line))}
@@ -632,7 +783,7 @@ export default function NewInvoicePage() {
                           onCheckedChange={(checked) => setAutoNormalize(checked === true)}
                           className="mt-1"
                         />
-                        <Label htmlFor="auto-normalize" className="cursor-pointer font-normal">
+                        <Label htmlFor="auto-normalize" className="cursor-pointer font-normal flex flex-col items-start gap-1">
                           <span className="block font-medium text-foreground">
                             Normaliser automatiquement
                           </span>
@@ -650,7 +801,7 @@ export default function NewInvoicePage() {
                           onCheckedChange={(checked) => setAutoPrintTicket(checked === true)}
                           className="mt-1"
                         />
-                        <Label htmlFor="auto-print-ticket" className="cursor-pointer font-normal">
+                        <Label htmlFor="auto-print-ticket" className="cursor-pointer font-normal flex flex-col items-start gap-1">
                           <span className="block font-medium text-foreground">
                             Imprimer le ticket automatiquement
                           </span>

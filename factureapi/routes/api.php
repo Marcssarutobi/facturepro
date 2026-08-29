@@ -12,6 +12,7 @@ use App\Http\Controllers\PayementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SuperAdminDashboardController;
 use App\Http\Controllers\ItemTemplateController;
+use App\Http\Controllers\InvoiceMetaController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\ProductController;
@@ -60,6 +61,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Descriptions de facture déjà utilisées (autocomplétion)
     Route::get('item-templates', [ItemTemplateController::class, 'index']);
+
+    // Référentiel e-MECeF (types de facture, groupes de taxation, AIB...)
+    // utilisé pour alimenter les indications d'aide côté frontend.
+    Route::get('meta/invoice', [InvoiceMetaController::class, 'index']);
 
     // Customers
     Route::apiResource('customers', CustomerController::class);

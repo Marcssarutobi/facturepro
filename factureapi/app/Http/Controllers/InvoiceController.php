@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Models\InvoiceItems;
 use App\Models\ItemTemplate;
 use App\Models\ProductStock;
 use App\Models\StockMovement;
@@ -105,9 +106,17 @@ class InvoiceController extends Controller
                     fn ($query) => $query->where('organization_id', $request->user()->organization_id)
                 ),
             ],
+            // ✅ Groupe de taxation e-MECeF (A = Exonéré, B = Taxable 18%)
+            'items.*.tax_group' => 'nullable|in:A,B',
+            // ✅ Taxe spécifique (T.S.), montant total pour la quantité entière
+            'items.*.specific_tax' => 'nullable|numeric|min:0',
             // ✅ Normalisation automatique à la création
             'auto_normalize' => 'sometimes|boolean',
             'payment_type' => 'nullable|in:ESPECES,MOBILEMONEY,CARTEBANCAIRE,VIREMENT,CHEQUES,CREDIT,AUTRE',
+            // ✅ Facture de vente à l'exportation (client hors du Bénin) -> type EV au lieu de FV
+            'is_export' => 'sometimes|boolean',
+            // ✅ AIB (Acompte sur Impôt sur le Bénéfice) : N/A (null), 1% ou 5%
+            'aib_rate' => 'nullable|in:1,5',
         ]);
 
         $invoice = DB::transaction(function () use ($validated, $request) {
@@ -130,6 +139,15 @@ class InvoiceController extends Controller
                     ?? 'Client anonyme #' . now()->timestamp;
             }
 
+            // ✅ Type e-MECeF : FV (vente locale) ou EV (vente à l'exportation)
+            $type = Invoice::resolveType(false, (bool) ($validated['is_export'] ?? false));
+
+            // ✅ AIB : calculée sur le total TTC, à titre informatif (l'AIB est
+            // une retenue à la source appliquée par le client, elle ne modifie
+            // pas le montant de la facture).
+            $aibRate = isset($validated['aib_rate']) ? (float) $validated['aib_rate'] : null;
+            $aibAmount = $aibRate ? round($totalTtc * $aibRate / 100, 2) : 0;
+
             $invoice = Invoice::create([
                 'customer_id' => $validated['customer_id'] ?? null,
                 'anonymous_customer_name' => $anonymousName, // ✅ ICI
@@ -141,9 +159,17 @@ class InvoiceController extends Controller
                 'total_ttc' => $totalTtc,
                 'user_id' => $request->user()->id,
                 'organization_id' => $request->user()->organization_id,
+                'type' => $type,
+                'aib_rate' => $aibRate,
+                'aib_amount' => $aibAmount,
             ]);
 
             foreach ($validated['items'] as $item) {
+                $item['tax_group'] = InvoiceItems::resolveTaxGroup(
+                    $item['tax_group'] ?? null,
+                    (float) ($item['vat_rate'] ?? 0)
+                );
+
                 $invoiceItem = $invoice->items()->create($item);
 
                 // Si la ligne référence un produit du catalogue (module Stock
@@ -264,7 +290,7 @@ class InvoiceController extends Controller
     {
         $this->ensureSameOrganization($request, $invoice);
 
-        if ($invoice->type === 'FA') {
+        if ($invoice->isCreditNote()) {
             return response()->json([
                 'success' => false,
                 'message' => "Impossible de créer un avoir à partir d'une facture d'avoir.",
@@ -320,6 +346,8 @@ class InvoiceController extends Controller
                 'quantity' => $quantity,
                 'unit_price' => $originalItem->unit_price,
                 'vat_rate' => $originalItem->vat_rate,
+                'tax_group' => $originalItem->tax_group,
+                'specific_tax' => $originalItem->specific_tax,
                 'original_item_id' => $originalItem->id,
             ]];
         } else {
@@ -328,6 +356,8 @@ class InvoiceController extends Controller
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
                 'vat_rate' => $item->vat_rate,
+                'tax_group' => $item->tax_group,
+                'specific_tax' => $item->specific_tax,
                 'original_item_id' => $item->id,
             ])->all();
         }
@@ -345,7 +375,9 @@ class InvoiceController extends Controller
 
             $creditNote = Invoice::create([
                 'invoice_number' => $this->generateCreditNoteNumber($invoice),
-                'type' => 'FA',
+                // ✅ FA pour un avoir local, EA si la facture de vente d'origine
+                // était une facture d'exportation (EV).
+                'type' => Invoice::resolveType(true, $invoice->isExport()),
                 'original_invoice_id' => $invoice->id,
                 'credit_scope' => $validated['scope'],
                 'customer_id' => $invoice->customer_id,
@@ -532,9 +564,25 @@ class InvoiceController extends Controller
             'items.*.quantity' => 'required_with:items|integer|min:1',
             'items.*.unit_price' => 'required_with:items|numeric|min:0',
             'items.*.vat_rate' => 'nullable|numeric|min:0|max:1',
+            'items.*.tax_group' => 'nullable|in:A,B',
+            'items.*.specific_tax' => 'nullable|numeric|min:0',
+            // ✅ Facture de vente à l'exportation (client hors du Bénin) -> type EV au lieu de FV
+            'is_export' => 'sometimes|boolean',
+            // ✅ AIB (Acompte sur Impôt sur le Bénéfice) : N/A (null), 1% ou 5%
+            'aib_rate' => 'nullable|in:1,5',
         ]);
 
         return DB::transaction(function () use ($invoice, $validated) {
+            // ✅ Une facture de vente ne peut basculer qu'entre FV et EV
+            // (le type avoir FA/EA est déterminé à la création de l'avoir).
+            if (array_key_exists('is_export', $validated) && !$invoice->isCreditNote()) {
+                $invoice->type = Invoice::resolveType(false, (bool) $validated['is_export']);
+            }
+
+            if (array_key_exists('aib_rate', $validated)) {
+                $invoice->aib_rate = $validated['aib_rate'] ?? null;
+            }
+
             if (isset($validated['items'])) {
                 $invoice->items()->delete();
 
@@ -546,7 +594,16 @@ class InvoiceController extends Controller
                 );
                 $totalTtc = $totalHt + $totalTva;
 
+                if ($invoice->aib_rate) {
+                    $invoice->aib_amount = round($totalTtc * (float) $invoice->aib_rate / 100, 2);
+                }
+
                 foreach ($validated['items'] as $item) {
+                    $item['tax_group'] = InvoiceItems::resolveTaxGroup(
+                        $item['tax_group'] ?? null,
+                        (float) ($item['vat_rate'] ?? 0)
+                    );
+
                     $invoice->items()->create($item);
                 }
 
@@ -684,7 +741,7 @@ class InvoiceController extends Controller
                 'statusLabels'  => $statusLabels,
             ], function ($mail) use ($invoice, $fullPath, $filename) {
                 $mail->to($invoice->customer->email, $invoice->customer->fullname)
-                    ->subject(($invoice->type === 'FA' ? 'Avoir' : 'Facture') . " {$invoice->invoice_number} — {$invoice->organization->name}")
+                    ->subject(($invoice->isCreditNote() ? 'Avoir' : 'Facture') . " {$invoice->invoice_number} — {$invoice->organization->name}")
                     ->attach($fullPath, [
                         'as'   => $filename,
                         'mime' => 'application/pdf',

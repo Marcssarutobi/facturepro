@@ -11,8 +11,23 @@ class InvoiceItems extends Model
 {
     use HasFactory;
 
-    protected $fillable = [ 'description', 'quantity', 'unit_price', 'vat_rate', 'invoice_id', 'original_item_id', 'product_id', 'location_id' ];
-    protected $casts = [ 'unit_price' => 'decimal:2', 'vat_rate' => 'decimal:2', ];
+    protected $fillable = [ 'description', 'quantity', 'unit_price', 'vat_rate', 'invoice_id', 'original_item_id', 'product_id', 'location_id', 'tax_group', 'specific_tax' ];
+    protected $casts = [ 'unit_price' => 'decimal:2', 'vat_rate' => 'decimal:2', 'specific_tax' => 'decimal:2', ];
+
+    // Groupes de taxation e-MECeF reconnus (cf. manuel SyGMEF) :
+    // A = Exonéré, B = Taxable 18%.
+    public const TAX_GROUPS = ['A', 'B'];
+
+    // Déduit le groupe de taxation par défaut à partir du taux de TVA,
+    // pour les lignes créées avant l'introduction du champ tax_group.
+    public static function resolveTaxGroup(?string $taxGroup, float $vatRate): string
+    {
+        if (in_array($taxGroup, self::TAX_GROUPS, true)) {
+            return $taxGroup;
+        }
+
+        return $vatRate > 0 ? 'B' : 'A';
+    }
 
     // Appartient à une facture
     public function invoice(): BelongsTo { return $this->belongsTo(Invoice::class); }

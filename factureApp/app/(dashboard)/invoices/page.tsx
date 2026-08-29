@@ -39,6 +39,8 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { INVOICE_TYPES, type InvoiceType } from "@/lib/invoiceReference"
 import {
   Search,
   MoreHorizontal,
@@ -91,7 +93,7 @@ type Invoice = {
   customer_id: number
   customer: Customer | null
   created_at: string
-  type: "FV" | "FA"
+  type: InvoiceType
   original_invoice_id: number | null
   credit_scope: "total" | "partiel" | null
   originalInvoice?: { id: number; invoice_number: string } | null
@@ -104,6 +106,8 @@ type InvoiceDetailItem = {
   unit_price: string
   vat_rate: string
   original_item_id?: number | null
+  tax_group?: "A" | "B" | null
+  specific_tax?: string | null
 }
 
 type InvoiceDetail = Invoice & {
@@ -612,15 +616,23 @@ export default function InvoicesPage() {
                       <TableRow key={invoice.id}>
                         <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
                         <TableCell className="hidden sm:table-cell">
-                          {invoice.type === "FA" ? (
-                            <Badge variant="secondary" className="bg-amber-100 text-amber-700">
-                              Avoir
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary" className="bg-slate-100 text-slate-700">
-                              Vente
-                            </Badge>
-                          )}
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Badge
+                                variant="secondary"
+                                className={
+                                  invoice.type === "FA" || invoice.type === "EA"
+                                    ? "bg-amber-100 text-amber-700"
+                                    : "bg-slate-100 text-slate-700"
+                                }
+                              >
+                                {INVOICE_TYPES[invoice.type].short}
+                              </Badge>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-64 text-left">
+                              {INVOICE_TYPES[invoice.type].description}
+                            </TooltipContent>
+                          </Tooltip>
                         </TableCell>
                         <TableCell className="max-w-[150px] truncate">
                           {invoice.customer?.fullname ?? invoice.anonymous_customer_name}
@@ -709,7 +721,7 @@ export default function InvoicesPage() {
                                   Normaliser la facture
                                 </DropdownMenuItem>
                               )}
-                              {invoice.type === "FV" && invoice.is_normalized && (
+                              {(invoice.type === "FV" || invoice.type === "EV") && invoice.is_normalized && (
                                 <DropdownMenuItem
                                   className="gap-2"
                                   onClick={() => handleOpenCreditNote(invoice.id)}
@@ -837,17 +849,28 @@ export default function InvoicesPage() {
                     <div className="grid gap-2 text-sm">
                       <div className="flex items-center justify-between gap-4">
                         <span className="text-muted-foreground">Type de document</span>
-                        {selectedInvoice.type === "FA" ? (
-                          <Badge variant="secondary" className="bg-amber-100 text-amber-700">
-                            Avoir{selectedInvoice.credit_scope === "partiel" ? " (partiel)" : " (total)"}
-                          </Badge>
-                        ) : (
-                          <Badge variant="secondary" className="bg-slate-100 text-slate-700">
-                            Facture de vente
-                          </Badge>
-                        )}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Badge
+                              variant="secondary"
+                              className={
+                                selectedInvoice.type === "FA" || selectedInvoice.type === "EA"
+                                  ? "bg-amber-100 text-amber-700"
+                                  : "bg-slate-100 text-slate-700"
+                              }
+                            >
+                              {INVOICE_TYPES[selectedInvoice.type].label}
+                              {(selectedInvoice.type === "FA" || selectedInvoice.type === "EA") &&
+                                (selectedInvoice.credit_scope === "partiel" ? " (partiel)" : " (total)")}
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-64 text-left">
+                            {INVOICE_TYPES[selectedInvoice.type].description}
+                          </TooltipContent>
+                        </Tooltip>
                       </div>
-                      {selectedInvoice.type === "FA" && selectedInvoice.originalInvoice && (
+                      {(selectedInvoice.type === "FA" || selectedInvoice.type === "EA") &&
+                        selectedInvoice.originalInvoice && (
                         <div className="flex items-center justify-between gap-4">
                           <span className="text-muted-foreground">Avoir sur facture</span>
                           <span className="font-medium">{selectedInvoice.originalInvoice.invoice_number}</span>
@@ -889,13 +912,14 @@ export default function InvoicesPage() {
                         <TableHead>Qté</TableHead>
                         <TableHead>Prix unitaire TTC</TableHead>
                         <TableHead>TVA</TableHead>
+                        <TableHead>Groupe</TableHead>
                         <TableHead className="text-right">Total TTC</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {selectedInvoice.items.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={5} className="h-20 text-center text-muted-foreground">
+                          <TableCell colSpan={6} className="h-20 text-center text-muted-foreground">
                             Aucune ligne sur cette facture
                           </TableCell>
                         </TableRow>
@@ -906,6 +930,11 @@ export default function InvoicesPage() {
                             <TableCell>{item.quantity}</TableCell>
                             <TableCell>{formatCurrency(getUnitPriceTTC(item.unit_price, item.vat_rate))}</TableCell>
                             <TableCell>{formatPercent(item.vat_rate)}</TableCell>
+                            <TableCell>
+                              <Badge variant="outline" className="font-normal">
+                                {item.tax_group ?? (Number(item.vat_rate) > 0 ? "B" : "A")}
+                              </Badge>
+                            </TableCell>
                             <TableCell className="text-right">
                               {formatCurrency(getLineTotalTTC(item))}
                             </TableCell>
@@ -1274,6 +1303,12 @@ export default function InvoicesPage() {
               </div>
             ) : creditNoteSource ? (
               <div className="space-y-5 py-2">
+                {creditNoteSource.type === "EV" && (
+                  <p className="rounded-md bg-blue-50 p-2 text-xs text-blue-700">
+                    Cette facture est une vente à l&apos;exportation : l&apos;avoir sera émis avec le
+                    type e-MECeF « {INVOICE_TYPES.EA.label} » (EA).
+                  </p>
+                )}
                 <RadioGroup
                   value={creditNoteScope}
                   onValueChange={(value) => setCreditNoteScope(value as "total" | "partiel")}

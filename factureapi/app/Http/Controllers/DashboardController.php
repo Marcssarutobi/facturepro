@@ -125,7 +125,7 @@ class DashboardController extends Controller
         }
 
         return (float) $query
-            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'FA' THEN -total_ttc ELSE total_ttc END), 0) as net")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type IN ('FA', 'EA') THEN -total_ttc ELSE total_ttc END), 0) as net")
             ->value('net');
     }
 }

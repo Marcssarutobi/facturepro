@@ -46,10 +46,10 @@ class EmcefNormalizationService
             return $this->fail('Seules les factures envoyées ou payées peuvent être normalisées.', 422);
         }
 
-        // ───────── Cas particulier : facture d'avoir (FA) ─────────
+        // ───────── Cas particulier : facture d'avoir (FA / EA) ─────────
         // Un avoir doit obligatoirement référencer le code MECeF/DGI de la
         // facture de vente d'origine, qui doit donc déjà être normalisée.
-        $isCreditNote = $invoice->type === 'FA';
+        $isCreditNote = $invoice->isCreditNote();
         $reference = null;
 
         if ($isCreditNote) {
@@ -132,12 +132,25 @@ class EmcefNormalizationService
             // Le champ `price` envoyé à e-MCF doit porter la valeur TTC.
             $priceHT = $priceTTCDgi;
 
-            $items[] = [
+            // ✅ Groupe de taxation choisi par l'utilisateur (A = Exonéré,
+            // B = Taxable 18%), avec repli sur l'ancienne déduction par
+            // taux de TVA pour les lignes créées avant ce champ.
+            $line = [
                 'name'     => (string) $item->description,
                 'price'    => (int) round($priceHT), // ✅ envoyer HT à la DGI
                 'quantity' => $qty,
-                'taxGroup' => $vat > 0 ? 'B' : 'A',
+                'taxGroup' => \App\Models\InvoiceItems::resolveTaxGroup($item->tax_group, $vat),
             ];
+
+            // ✅ Taxe spécifique (T.S.) : montant total pour la quantité entière.
+            // NOTE : le nom exact du champ attendu par l'API technique e-MCF
+            // n'est pas garanti par ce manuel utilisateur SyGMEF ; à confirmer
+            // avec la documentation technique DGI avant mise en production.
+            if ((float) ($item->specific_tax ?? 0) > 0) {
+                $line['specificTax'] = (int) round((float) $item->specific_tax);
+            }
+
+            $items[] = $line;
         }
 
         $totalHT = (int) round($totalHT);
@@ -150,9 +163,11 @@ class EmcefNormalizationService
         ]);
 
         // ───────── 3. PAYLOAD ─────────
+        // ✅ Type e-MECeF complet (FV / FA / EV / EA), plutôt que le seul
+        // couple FV/FA : une facture d'export garde son statut EV/EA.
         $payload = [
             'ifu'   => $org->ifu,
-            'type'  => $isCreditNote ? 'FA' : 'FV',
+            'type'  => $invoice->type,
             'items' => $items,
             'operator' => [
                 'name' => $user->fullname ?? $user->name ?? $org->name,
@@ -165,6 +180,18 @@ class EmcefNormalizationService
 
         if ($reference !== null) {
             $payload['reference'] = $reference;
+        }
+
+        // ✅ AIB (Acompte sur Impôt sur le Bénéfice), si sélectionné.
+        // NOTE : comme pour la T.S. ci-dessus, le nom exact du champ attendu
+        // par l'API technique e-MCF est à confirmer avec la documentation
+        // technique DGI ; en attendant, l'AIB reste calculée et affichée sur
+        // la facture même si ce bloc est ignoré par l'API.
+        if ($invoice->aib_rate) {
+            $payload['aib'] = [
+                'rate'   => (float) $invoice->aib_rate,
+                'amount' => (int) round((float) $invoice->aib_amount),
+            ];
         }
 
         if ($invoice->customer) {
