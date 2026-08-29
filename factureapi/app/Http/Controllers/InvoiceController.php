@@ -101,6 +101,7 @@ class InvoiceController extends Controller
                 ),
             ],
             'items.*.location_id' => [
+                'nullable',
                 'required_with:items.*.product_id',
                 Rule::exists('locations', 'id')->where(
                     fn ($query) => $query->where('organization_id', $request->user()->organization_id)
