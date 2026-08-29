@@ -35,6 +35,22 @@ const plans = [
     cta: "Essayer Pro",
     popular: true,
   },
+  {
+    name: "Business",
+    plan: "business",
+    price: "12000",
+    description: "Pour les boutiques, pharmacies et commerces avec du stock à gérer",
+    features: [
+      "Tout ce qui est inclus dans Pro",
+      "Gestion de produits et catégories",
+      "Boutique(s) et magasin(s) illimités",
+      "Transferts de stock entre emplacements",
+      "Scan code-barres (douchette ou caméra)",
+      "Rôles dédiés : gérant, vendeur, magasinier",
+    ],
+    cta: "Essayer Business",
+    popular: false,
+  },
 ]
 
 export function Pricing() {
@@ -50,7 +66,7 @@ export function Pricing() {
           </p>
         </div>
 
-        <div className="mt-12 grid gap-8 sm:mt-16 lg:grid-cols-2">
+        <div className="mt-12 grid gap-8 sm:mt-16 lg:grid-cols-3">
           {plans.map((plan) => (
             <Card
               key={plan.name}

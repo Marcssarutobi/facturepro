@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Invoice;
 use App\Models\ItemTemplate;
+use App\Models\ProductStock;
+use App\Models\StockMovement;
 use App\Services\EmcefNormalizationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -88,6 +90,21 @@ class InvoiceController extends Controller
             'items.*.quantity' => 'required|integer|min:1',
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.vat_rate' => 'nullable|numeric|min:0|max:1',
+            // Module Stock & Vente (plan Business) : une ligne peut référencer
+            // un produit du catalogue au lieu d'une simple saisie libre.
+            // Reste facultatif — les deux modes coexistent sur une même facture.
+            'items.*.product_id' => [
+                'nullable',
+                Rule::exists('products', 'id')->where(
+                    fn ($query) => $query->where('organization_id', $request->user()->organization_id)
+                ),
+            ],
+            'items.*.location_id' => [
+                'required_with:items.*.product_id',
+                Rule::exists('locations', 'id')->where(
+                    fn ($query) => $query->where('organization_id', $request->user()->organization_id)
+                ),
+            ],
             // ✅ Normalisation automatique à la création
             'auto_normalize' => 'sometimes|boolean',
             'payment_type' => 'nullable|in:ESPECES,MOBILEMONEY,CARTEBANCAIRE,VIREMENT,CHEQUES,CREDIT,AUTRE',
@@ -127,10 +144,23 @@ class InvoiceController extends Controller
             ]);
 
             foreach ($validated['items'] as $item) {
-                $invoice->items()->create($item);
+                $invoiceItem = $invoice->items()->create($item);
+
+                // Si la ligne référence un produit du catalogue (module Stock
+                // & Vente), on décrémente le stock de l'emplacement choisi et
+                // on journalise le mouvement, comme une vente classique.
+                if (!empty($item['product_id']) && !empty($item['location_id'])) {
+                    $this->decrementStockForSale($invoiceItem, $item, $request->user());
+                }
             }
 
-            $this->upsertItemTemplates($request->user()->organization_id, $validated['items']);
+            // On ne mémorise dans les suggestions de saisie libre (ItemTemplate)
+            // que les lignes qui n'utilisent pas le catalogue produit — comme
+            // demandé, les deux mécanismes restent bien séparés.
+            $freeTextItems = collect($validated['items'])
+                ->reject(fn ($item) => !empty($item['product_id']))
+                ->all();
+            $this->upsertItemTemplates($request->user()->organization_id, $freeTextItems);
 
             return $invoice;
         });
@@ -172,6 +202,33 @@ class InvoiceController extends Controller
             'success' => $result['success'],
             'message' => $result['message'],
         ];
+    }
+
+    // Décrémente le stock du produit vendu à l'emplacement choisi, et
+    // journalise le mouvement (type 'sale') pour garder une trace jusqu'à
+    // la ligne de facture qui l'a déclenché.
+    private function decrementStockForSale($invoiceItem, array $item, $user): void
+    {
+        $stock = ProductStock::firstOrCreate(
+            ['product_id' => $item['product_id'], 'location_id' => $item['location_id']],
+            ['quantity' => 0]
+        );
+
+        if ($stock->quantity < $item['quantity']) {
+            abort(422, "Stock insuffisant pour ce produit à l'emplacement sélectionné ({$stock->quantity} disponible).");
+        }
+
+        $stock->decrement('quantity', $item['quantity']);
+
+        StockMovement::create([
+            'organization_id' => $user->organization_id,
+            'product_id' => $item['product_id'],
+            'user_id' => $user->id,
+            'type' => 'sale',
+            'from_location_id' => $item['location_id'],
+            'quantity' => $item['quantity'],
+            'invoice_item_id' => $invoiceItem->id,
+        ]);
     }
 
     // Enregistre/actualise le "catalogue" de descriptions utilisées par l'organisation,

@@ -38,17 +38,30 @@ class UserController extends Controller
             'fullname' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'role' => 'required|in:member,admin',
+            // Rôle spécifique au module Stock & Vente (plan Business
+            // uniquement) : fixe, attribué par l'admin de l'organisation.
+            'business_role' => 'nullable|in:gerant,vendeur,magasinier',
+            'location_ids' => 'nullable|array',
+            'location_ids.*' => [
+                Rule::exists('locations', 'id')->where(
+                    fn ($query) => $query->where('organization_id', $request->user()->organization_id)
+                ),
+            ],
         ]);
 
         $plainPassword = str()->random(16);
 
         $user = User::create([
-            ...$validated,
+            ...collect($validated)->except('location_ids')->all(),
             'password' => Hash::make($plainPassword),
             'organization_id' => $request->user()->organization_id,
             'invited_by' => $request->user()->id,
             'status' => 'inactif',
         ]);
+
+        if (!empty($validated['location_ids'])) {
+            $user->locations()->sync($validated['location_ids']);
+        }
 
         return response()->json([
             'success' => true,
@@ -80,9 +93,20 @@ class UserController extends Controller
             'fullname' => 'sometimes|string|max:255',
             'role' => 'sometimes|in:member,admin',
             'status' => 'sometimes|in:actif,suspendu,inactif',
+            'business_role' => 'nullable|in:gerant,vendeur,magasinier',
+            'location_ids' => 'nullable|array',
+            'location_ids.*' => [
+                Rule::exists('locations', 'id')->where(
+                    fn ($query) => $query->where('organization_id', $request->user()->organization_id)
+                ),
+            ],
         ]);
 
-        $user->update($validated);
+        $user->update(collect($validated)->except('location_ids')->all());
+
+        if ($request->has('location_ids')) {
+            $user->locations()->sync($validated['location_ids'] ?? []);
+        }
 
         return response()->json([
             'success' => true,

@@ -99,7 +99,7 @@ type DashboardData = {
 const PLAN_LABELS: Record<Plan, string> = {
   free: "Free",
   pro: "Pro",
-  business: "Plan indisponible",
+  business: "Business",
 }
 
 const PLAN_BADGES: Record<Plan, string> = {

@@ -47,6 +47,12 @@ const structuredData = {
           price: "5000",
           priceCurrency: "XOF",
         },
+        {
+          "@type": "Offer",
+          name: "Business",
+          price: "12000",
+          priceCurrency: "XOF",
+        },
       ],
       publisher: {
         "@id": `${siteUrl}/#organization`,

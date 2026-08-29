@@ -12,6 +12,7 @@ import {
   UserCog,
   UserPen,
   LogOut,
+  Boxes,
 } from "lucide-react"
 import axiosInstance from "@/lib/axiosInstance"
 
@@ -22,6 +23,15 @@ const navigation = [
   { name: "Organisation", href: "/organization", icon: Building2 },
   { name: "Membres", href: "/members", icon: UserCog },
   { name: "Profil", href: "/profile", icon: UserPen },
+]
+
+// Liens du module Stock & Vente, affichés uniquement pour le plan Business
+// (voir la vérification du plan ci-dessous).
+const stockNavigation = [
+  { name: "Produits", href: "/stock/products", icon: Boxes },
+  { name: "Catégories", href: "/stock/categories", icon: Boxes },
+  { name: "Emplacements", href: "/stock/locations", icon: Boxes },
+  { name: "Transferts", href: "/stock/transfers", icon: Boxes },
 ]
 
 type User = {
@@ -44,6 +54,7 @@ export function Sidebar() {
   const router          = useRouter()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(false)
+  const [hasStockModule, setHasStockModule] = useState(false)
 
   // Récupérer l'utilisateur connecté depuis le localStorage
   useEffect(() => {
@@ -51,6 +62,19 @@ export function Sidebar() {
     if (userRaw) {
       setUser(JSON.parse(userRaw))
     }
+  }, [])
+
+  // Le module Stock & Vente n'apparaît que pour les organisations au plan
+  // Business. On vérifie via l'API plutôt que le localStorage, pour rester
+  // à jour immédiatement après un changement de plan.
+  useEffect(() => {
+    axiosInstance
+      .get('/organizations')
+      .then((res) => {
+        const organization = res.data?.data?.[0]
+        setHasStockModule(organization?.plan === 'business')
+      })
+      .catch(() => setHasStockModule(false))
   }, [])
 
   const handleLogout = async () => {
@@ -98,6 +122,32 @@ export function Sidebar() {
             </Link>
           )
         })}
+
+        {hasStockModule && (
+          <>
+            <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase text-muted-foreground">
+              Stock & Vente
+            </p>
+            {stockNavigation.map((item) => {
+              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`)
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  <item.icon className="h-5 w-5" />
+                  {item.name}
+                </Link>
+              )
+            })}
+          </>
+        )}
       </nav>
 
       {/* User Section */}

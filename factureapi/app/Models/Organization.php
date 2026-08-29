@@ -85,7 +85,8 @@ class Organization extends Model
             'detailed_reports' => false,
             'pdf_export'       => true,
             'client_management'=> true,
-            'email_invoices'   => false
+            'email_invoices'   => false,
+            'stock_management' => false,
         ],
         'pro' => [
             'auto_reminders'   => true,
@@ -97,7 +98,8 @@ class Organization extends Model
             'detailed_reports' => false,
             'pdf_export'       => true,
             'client_management'=> true,
-            'email_invoices'   => true
+            'email_invoices'   => true,
+            'stock_management' => false,
         ],
         'business' => [
             'auto_reminders'   => true,
@@ -109,7 +111,10 @@ class Organization extends Model
             'detailed_reports' => true,
             'pdf_export'       => true,
             'client_management'=> true,
-            'email_invoices'   => true
+            'email_invoices'   => true,
+            // Module de gestion de stock et vente multi-emplacements
+            // (produits, catégories, boutique/magasin, transferts, rôles dédiés)
+            'stock_management' => true,
         ],
     ];
 
@@ -227,6 +232,30 @@ class Organization extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(Location::class);
+    }
+
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    public function productCategories(): HasMany
+    {
+        return $this->hasMany(ProductCategory::class);
+    }
+
+    // Emplacement par défaut (créé automatiquement à l'activation du plan
+    // Business) utilisé quand l'organisation ne gère qu'un seul point de
+    // vente/stock, sans avoir à en choisir un explicitement.
+    public function defaultLocation(): ?Location
+    {
+        return $this->locations()->where('is_default', true)->first()
+            ?? $this->locations()->first();
     }
 
     public function customers(): HasMany

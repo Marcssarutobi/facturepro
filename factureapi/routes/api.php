@@ -12,6 +12,10 @@ use App\Http\Controllers\PayementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SuperAdminDashboardController;
 use App\Http\Controllers\ItemTemplateController;
+use App\Http\Controllers\LocationController;
+use App\Http\Controllers\ProductCategoryController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\StockController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -74,6 +78,19 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('superadmin')->prefix('super-admin')->group(function () {
         Route::get('/dashboard', [SuperAdminDashboardController::class, 'index']);
+    });
+
+    // ---------- Module Stock & Vente (plan Business uniquement) ----------
+    Route::middleware('stock.module')->group(function () {
+        Route::apiResource('locations', LocationController::class)->except(['show']);
+        Route::apiResource('product-categories', ProductCategoryController::class)->except(['show']);
+        Route::apiResource('products', ProductController::class);
+        Route::get('products/barcode/{code}', [ProductController::class, 'findByBarcode']);
+
+        Route::post('stock/transfer', [StockController::class, 'transfer']);
+        Route::post('stock/in', [StockController::class, 'stockIn']);
+        Route::post('stock/out', [StockController::class, 'stockOut']);
+        Route::get('stock/movements', [StockController::class, 'movements']);
     });
 
 });

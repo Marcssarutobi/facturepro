@@ -8,6 +8,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
@@ -19,7 +20,7 @@ class User extends Authenticatable
      *
      * @var array<int, string>
      */
-    protected $fillable = [ 'fullname', 'email', 'password', 'organization_id', 'role', 'invited_by', 'status', 'reset_code' ];
+    protected $fillable = [ 'fullname', 'email', 'password', 'organization_id', 'role', 'invited_by', 'status', 'reset_code', 'business_role' ];
 
     /**
      * The attributes that should be hidden for serialization.
@@ -53,5 +54,17 @@ class User extends Authenticatable
     public function isSuperAdmin(): bool
     {
         return $this->role === 'superAdmin';
+    }
+
+    // Emplacements (boutique/magasin) auxquels cet utilisateur est assigné,
+    // pour le module Stock & Vente du plan Business.
+    public function locations(): BelongsToMany
+    {
+        return $this->belongsToMany(Location::class);
+    }
+
+    public function isGerant(): bool
+    {
+        return $this->business_role === 'gerant';
     }
 }

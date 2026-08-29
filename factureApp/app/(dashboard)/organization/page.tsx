@@ -42,7 +42,7 @@ import { Switch } from "@/components/ui/switch"
 import { getApiErrorMessage } from "@/lib/utils"
 
 type PlanKey = "free" | "pro" | "business"
-type PaidPlanKey = "pro"
+type PaidPlanKey = "pro" | "business"
 type MonthValue = 1 | 3 | 6 | 9 | 12
 type PlanProcessingStep = "" | "verification" | "activation"
 
@@ -138,10 +138,10 @@ const PLAN_INFO: Record<
     features: "Factures illimitees - 5 utilisateurs - Relances auto",
   },
   business: {
-    label: "Plan indisponible",
-    price: "Non disponible",
-    unitPrice: 0,
-    features: "Ce plan n'est pas disponible pour le moment",
+    label: "Business",
+    price: "12 000 FCFA/mois",
+    unitPrice: 12000,
+    features: "Tout Pro + module Stock & Vente (boutique/magasin, produits, transferts, scan code-barres)",
   },
 }
 
@@ -771,7 +771,7 @@ export default function OrganizationPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="pro">Pro - 5 000 FCFA / mois</SelectItem>
-                    {/* <SelectItem value="business">Business - 12 000 FCFA / mois</SelectItem> */}
+                    <SelectItem value="business">Business - 12 000 FCFA / mois</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

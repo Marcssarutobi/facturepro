@@ -29,6 +29,8 @@ import axiosInstance from "@/lib/axiosInstance"
 import { toast } from "@/hooks/use-toast"
 import { autoPrintReceipt } from "@/lib/printService"
 import { DescriptionAutocomplete } from "../../../../factures/components/invoices/description-autocomplete"
+import { ProductPicker } from "@/components/stock/ProductPicker"
+import type { Product } from "@/lib/stockTypes"
 
 type Customer = {
   id: number
@@ -48,6 +50,10 @@ type InvoiceItem = {
   quantity: number
   unit_price: number
   vat_rate: number
+  // Renseignés uniquement si la ligne vient du catalogue produit (module
+  // Stock & Vente, plan Business) — nuls pour une ligne en saisie libre.
+  product_id?: number | null
+  location_id?: number | null
 }
 
 type InvoiceResponse = {
@@ -71,6 +77,8 @@ const defaultLine: InvoiceItem = {
   quantity: 1,
   unit_price: 0,
   vat_rate: 0.18,
+  product_id: null,
+  location_id: null,
 }
 
 const formatCurrency = (amount: number) =>
@@ -104,6 +112,10 @@ export default function NewInvoicePage() {
   const [loading, setLoading] = useState(false)
   const [loadingInvoice, setLoadingInvoice] = useState(isEditMode)
   const [error, setError] = useState("")
+  // Module Stock & Vente (plan Business) : si actif, permet de sélectionner
+  // un produit du catalogue en plus de la saisie libre habituelle.
+  const [hasStockModule, setHasStockModule] = useState(false)
+  const [pickerOpenForLine, setPickerOpenForLine] = useState<string | null>(null)
   // ✅ Normalisation e-MCF automatique à la création (active par défaut)
   const [autoNormalize, setAutoNormalize] = useState(false)
   // ✅ Coché par défaut : imprime le ticket et marque la facture payée à la création
@@ -135,6 +147,18 @@ export default function NewInvoicePage() {
 
   useEffect(() => {
     handleAllCustomer()
+  }, [])
+
+  // Vérifie si l'organisation a le plan Business, pour afficher ou non le
+  // sélecteur de produit du module Stock & Vente.
+  useEffect(() => {
+    axiosInstance
+      .get("/organizations")
+      .then((res) => {
+        const organization = res.data?.data?.[0]
+        setHasStockModule(organization?.plan === "business")
+      })
+      .catch(() => setHasStockModule(false))
   }, [])
 
   useEffect(() => {
@@ -199,6 +223,28 @@ export default function NewInvoicePage() {
   ) => {
     setLines((previous) =>
       previous.map((line) => (line.id === id ? { ...line, [field]: value } : line))
+    )
+  }
+
+  // Applique en une seule fois toutes les infos d'un produit sélectionné
+  // dans le catalogue (module Stock & Vente) à la ligne concernée.
+  const applyProductToLine = (lineId: string, product: Product, locationId: number, availableStock: number) => {
+    if (availableStock < 1) {
+      setError(`Attention : "${product.name}" n'a plus de stock disponible à cet emplacement.`)
+    }
+    setLines((previous) =>
+      previous.map((line) =>
+        line.id === lineId
+          ? {
+              ...line,
+              description: product.name,
+              unit_price: Number(product.unit_price),
+              vat_rate: Number(product.vat_rate),
+              product_id: product.id,
+              location_id: locationId,
+            }
+          : line
+      )
     )
   }
 
@@ -447,6 +493,15 @@ export default function NewInvoicePage() {
                         {lines.map((line) => (
                           <TableRow key={line.id}>
                             <TableCell>
+                              {hasStockModule && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPickerOpenForLine(line.id)}
+                                  className="mb-1 text-xs font-medium text-primary hover:underline"
+                                >
+                                  Choisir un produit du catalogue
+                                </button>
+                              )}
                               <DescriptionAutocomplete
                                 value={line.description}
                                 onChange={(description) =>
@@ -643,6 +698,19 @@ export default function NewInvoicePage() {
           </div>
         )}
       </main>
+
+      {hasStockModule && (
+        <ProductPicker
+          open={pickerOpenForLine !== null}
+          onOpenChange={(open) => { if (!open) setPickerOpenForLine(null) }}
+          onSelect={(product, locationId, availableStock) => {
+            if (pickerOpenForLine) {
+              applyProductToLine(pickerOpenForLine, product, locationId, availableStock)
+            }
+            setPickerOpenForLine(null)
+          }}
+        />
+      )}
     </>
   )
 }
