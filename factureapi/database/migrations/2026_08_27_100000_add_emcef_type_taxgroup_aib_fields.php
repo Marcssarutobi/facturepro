@@ -30,9 +30,23 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // MySQL ne permet pas d'ajouter une valeur à un ENUM via le Schema
-        // builder : on passe par une instruction MODIFY brute.
-        DB::statement("ALTER TABLE invoices MODIFY COLUMN type ENUM('FV','FA','EV','EA') NOT NULL DEFAULT 'FV'");
+        if (DB::getDriverName() === 'sqlite') {
+            // SQLite (dev/tests) : pas d'ALTER COLUMN, on recrée la colonne.
+            Schema::table('invoices', function (Blueprint $table) {
+                $table->string('type_new')->default('FV')->after('type');
+            });
+            DB::statement('UPDATE invoices SET type_new = type');
+            Schema::table('invoices', function (Blueprint $table) {
+                $table->dropColumn('type');
+            });
+            Schema::table('invoices', function (Blueprint $table) {
+                $table->renameColumn('type_new', 'type');
+            });
+        } else {
+            // MySQL (prod) ne permet pas d'ajouter une valeur à un ENUM via le
+            // Schema builder : on passe par une instruction MODIFY brute.
+            DB::statement("ALTER TABLE invoices MODIFY COLUMN type ENUM('FV','FA','EV','EA') NOT NULL DEFAULT 'FV'");
+        }
 
         Schema::table('invoices', function (Blueprint $table) {
             // Taux d'AIB sélectionné : null (non applicable), 1 ou 5 (en %).

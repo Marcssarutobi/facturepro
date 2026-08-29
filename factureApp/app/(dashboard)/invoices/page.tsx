@@ -211,6 +211,9 @@ export default function InvoicesPage() {
   const [sendLoading, setSendLoading]             = useState(false)
   const [isNormalizing, setIsNormalizing] = useState(false)
   const [isModalOpen, setIsModalOpen] = useState(false)
+  // Choix FV/EV demandé explicitement au moment de cliquer sur "Normaliser"
+  // (et non plus seulement décidé — et facile à oublier — à la création).
+  const [normalizeAsExport, setNormalizeAsExport] = useState(false)
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
 
   // ── Création d'avoir ──
@@ -414,6 +417,14 @@ export default function InvoicesPage() {
     setIsNormalizing(true)
 
     try {
+      // On applique d'abord le choix FV/EV fait dans le dialog — l'utilisateur
+      // a pu le changer par rapport à ce qui était choisi (ou oublié) à la
+      // création, et c'est ce choix, fait juste avant l'envoi à la DGI, qui
+      // doit primer.
+      await axiosInstance.put(`/invoices/${selectedInvoiceId}`, {
+        is_export: normalizeAsExport,
+      })
+
       const res = await axiosInstance.post(
         `/invoices/${selectedInvoiceId}/normalize`,
         {}
@@ -714,6 +725,7 @@ export default function InvoicesPage() {
                                   className="gap-2"
                                   onClick={() => {
                                     setSelectedInvoiceId(invoice.id)
+                                    setNormalizeAsExport(invoice.type === "EV")
                                     setIsModalOpen(true)
                                   }}
                                 >
@@ -1249,8 +1261,45 @@ export default function InvoicesPage() {
                   ? "Normalisation en cours..."
                   : "Voulez-vous vraiment normaliser cette facture ?"}
               </p>
+
+              {!isNormalizing && (
+                <div className="mt-4">
+                  <Label className="text-foreground font-medium mb-2 block">
+                    Type de facture à transmettre à la DGI
+                  </Label>
+                  <RadioGroup
+                    value={normalizeAsExport ? "export" : "standard"}
+                    onValueChange={(value) => setNormalizeAsExport(value === "export")}
+                    className="space-y-2"
+                  >
+                    <div className="flex items-start gap-3 rounded-lg border p-3">
+                      <RadioGroupItem value="standard" id="normalize-fv" className="mt-1" />
+                      <Label htmlFor="normalize-fv" className="cursor-pointer font-normal">
+                        <span className="block font-medium text-foreground">
+                          {INVOICE_TYPES.FV.label} (FV)
+                        </span>
+                        <span className="block text-sm text-muted-foreground">
+                          Client situé sur le territoire national.
+                        </span>
+                      </Label>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-lg border p-3">
+                      <RadioGroupItem value="export" id="normalize-ev" className="mt-1" />
+                      <Label htmlFor="normalize-ev" className="cursor-pointer font-normal">
+                        <span className="block font-medium text-foreground">
+                          {INVOICE_TYPES.EV.label} (EV)
+                        </span>
+                        <span className="block text-sm text-muted-foreground">
+                          Client situé hors du Bénin.
+                        </span>
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+              )}
+
                {!isNormalizing && (
-                  <p className="text-foreground font-semibold text-red-600 mt-2">
+                  <p className="text-foreground font-semibold text-red-600 mt-4">
                     NB : Assurez-vous que toutes les informations de la facture sont correctes. 
                     Après normalisation, aucune modification ne sera possible.
                   </p>
