@@ -16,7 +16,7 @@ class InvoiceItems extends Model
 
     // Groupes de taxation e-MECeF reconnus (cf. manuel SyGMEF) :
     // A = Exonéré, B = Taxable 18%.
-    public const TAX_GROUPS = ['A', 'B'];
+    public const TAX_GROUPS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
     // Déduit le groupe de taxation par défaut à partir du taux de TVA,
     // pour les lignes créées avant l'introduction du champ tax_group.

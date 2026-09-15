@@ -43,6 +43,11 @@ class Product extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    public function invoiceItems(): HasMany
+    {
+        return $this->hasMany(InvoiceItems::class);
+    }
+
     // Quantité totale du produit, tous emplacements confondus
     public function getTotalStockAttribute(): int
     {
