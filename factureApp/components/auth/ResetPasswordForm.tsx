@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import axiosInstance from "@/lib/axiosInstance"
 import { toast } from "@/hooks/use-toast"
@@ -14,6 +14,13 @@ export default function ResetPasswordForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const router = useRouter()
+
+  // Lien d'invitation : e-mail et code préremplis
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    setEmail(params.get("email") ?? "")
+    setCode(params.get("code") ?? "")
+  }, [])
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()

@@ -60,6 +60,8 @@ export default function StockTransfersPage() {
     }
   }
 
+  const [batch, setBatch] = useState({ batch_number: "", expiry_date: "" })
+
   useEffect(() => { loadData() }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,7 +83,10 @@ export default function StockTransfersPage() {
           location_id: form.location_id,
           quantity: form.quantity,
           note: form.note || null,
+          batch_number: batch.batch_number || null,
+          expiry_date: batch.expiry_date || null,
         })
+        setBatch({ batch_number: "", expiry_date: "" })
         toast({ title: "Entrée de stock enregistrée" })
       } else {
         await axiosInstance.post("/stock/out", {
@@ -188,6 +193,21 @@ export default function StockTransfersPage() {
                 <Label>Note (optionnel)</Label>
                 <Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Ex: réappro fournisseur" />
               </div>
+
+              {mode === "in" && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="batch-number">Numéro de lot</Label>
+                    <Input id="batch-number" value={batch.batch_number} onChange={(e) => setBatch({ ...batch, batch_number: e.target.value })} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="batch-expiry">Péremption</Label>
+                    <Input id="batch-expiry" type="date" value={batch.expiry_date}
+                      required={products.find((p) => String(p.id) === form.product_id)?.tracks_expiry}
+                      onChange={(e) => setBatch({ ...batch, expiry_date: e.target.value })} />
+                  </div>
+                </>
+              )}
 
               <div className="sm:col-span-2">
                 <Button type="submit" disabled={loading} className="gap-2">

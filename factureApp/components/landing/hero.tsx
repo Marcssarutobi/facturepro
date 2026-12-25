@@ -11,18 +11,16 @@ export function Hero() {
         <div className="flex flex-col items-center text-center">
           <Badge variant="secondary" className="mb-6 gap-1.5 px-4 py-1.5">
             <span className="text-primary">&#10022;</span>
-            Facturation simple pour indépendants et petites équipes
+            Pour boutiques, supermarchés et pharmacies
           </Badge>
 
           <h1 className="max-w-4xl text-balance text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
-            Créez, suivez et téléchargez vos{" "}
-            <span className="text-primary">factures professionnelles</span>
+            Encaissez, facturez et <span className="text-primary">gardez votre stock juste</span>
           </h1>
 
           <p className="mt-6 max-w-2xl text-pretty text-lg text-muted-foreground sm:text-xl">
-            FacturaPro centralise vos clients, vos factures de vente normalisées,
-            vos statuts de paiement et vos PDF dans un espace clair, pensé pour
-            gagner du temps sans perdre le contrôle.
+            Une caisse rapide avec lecture de code-barres, des factures normalisées e-MECeF,
+            et le suivi des lots et dates de péremption pour les pharmacies.
           </p>
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row">
@@ -40,10 +38,10 @@ export function Hero() {
           <div className="mt-12 w-full max-w-5xl sm:mt-16">
             <div className="relative overflow-hidden rounded-xl border bg-card shadow-2xl">
               <Image
-                src="/dashbord.png"
-                alt="Dashboard FacturaPro pour suivre les factures, clients et paiements"
-                width={1200}
-                height={700}
+                src="/apercu-caisse.png"
+                alt="Écran de caisse FacturaPro avec données de démonstration"
+                width={1366}
+                height={800}
                 className="w-full"
                 priority
               />

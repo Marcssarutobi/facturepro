@@ -226,6 +226,7 @@ export default function InvoicesPage() {
   const [creditNoteQuantity, setCreditNoteQuantity] = useState<number>(1)
   // ✅ Normalisation e-MCF automatique à la création de l'avoir (active par défaut)
   const [creditNoteAutoNormalize, setCreditNoteAutoNormalize] = useState(true)
+  const [creditNoteRestock, setCreditNoteRestock] = useState(true)
 
   const fetchInvoices = async (page = 1) => {
     setLoading(true)
@@ -506,6 +507,7 @@ export default function InvoicesPage() {
       const payload: Record<string, unknown> = {
         scope: creditNoteScope,
         auto_normalize: creditNoteAutoNormalize,
+        restock: creditNoteRestock,
       }
       if (creditNoteScope === "partiel") {
         payload.item_id = creditNoteItemId
@@ -1447,6 +1449,14 @@ export default function InvoicesPage() {
                   </div>
                 )}
 
+                <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
+                  <Checkbox checked={creditNoteRestock} onCheckedChange={(checked) => setCreditNoteRestock(checked === true)} className="mt-1" />
+                  <span>
+                    <span className="block font-medium">Remettre la marchandise en stock</span>
+                    <span className="text-muted-foreground">Décochez si elle est abîmée, périmée ou non revendable.</span>
+                  </span>
+                </label>
+
                 <div className="flex items-start gap-3 rounded-lg border p-3">
                   <Checkbox
                     id="credit-note-auto-normalize"
@@ -1467,7 +1477,7 @@ export default function InvoicesPage() {
                 <p className="text-sm text-amber-700">
                   {creditNoteAutoNormalize
                     ? "NB : si la normalisation automatique échoue, l'avoir restera enregistré (statut payé) et vous pourrez réessayer manuellement."
-                    : "NB : l'avoir sera créé en brouillon. Vous devrez ensuite l'envoyer puis le normaliser, comme pour une facture classique."}
+                    : "NB : vous pourrez normaliser cet avoir ensuite, comme une facture classique."}
                 </p>
               </div>
             ) : null}

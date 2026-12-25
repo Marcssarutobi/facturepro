@@ -6,7 +6,7 @@ import { RecentInvoices } from "@/components/dashboard/recent-invoices"
 export default function DashboardPage() {
   return (
     <>
-      <Header title="Dashboard" />
+      <Header title="Tableau de bord" />
       <main className="flex-1 overflow-y-auto p-4 lg:p-6">
         <div className="space-y-6">
           {/* Metric Cards */}

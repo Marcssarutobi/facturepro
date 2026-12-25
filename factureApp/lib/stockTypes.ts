@@ -24,6 +24,7 @@ export type ProductStock = {
   product_id: number
   location_id: number
   quantity: number
+  sellable?: number
   location?: Location
 }
 
@@ -40,6 +41,8 @@ export type Product = {
   vat_rate: string
   low_stock_threshold: number
   is_active: boolean
+  tracks_expiry?: boolean
+  requires_prescription?: boolean
   category?: ProductCategory | null
   stocks?: ProductStock[]
 }

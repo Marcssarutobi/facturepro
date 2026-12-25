@@ -27,10 +27,6 @@ export default function RegisterPage() {
             </li>
           </ul>
 
-          <div className="mt-6 opacity-95">
-            {/* Illustrative placeholder - can replace with an SVG or image */}
-            <div className="h-40 w-full rounded-lg bg-white/10 flex items-center justify-center text-white/80">Illustration</div>
-          </div>
         </aside>
 
         {/* Right form panel */}

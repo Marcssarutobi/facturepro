@@ -524,23 +524,6 @@ export default function OrganizationPage() {
           try {
             setPlanProcessingStep("verification")
 
-            const verif = await axiosInstance.post("/verifier-paiement", {
-              transaction_id: response.transaction.id,
-              firstname: paymentData.firstname,
-              lastname: paymentData.lastname,
-              phone: paymentData.phone,
-              amount: totalPlanAmount,
-              months: paymentData.months,
-              plan: paymentData.plan,
-              org_name: formData.name,
-              org_email: formData.email,
-              org_phone: formData.phone,
-            })
-
-            if (verif.status !== 200) {
-              throw new Error("Le paiement n'a pas pu etre verifie.")
-            }
-
             setPlanProcessingStep("activation")
 
             const res = await axiosInstance.post("/organizations/change-plan", {

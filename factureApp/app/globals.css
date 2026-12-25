@@ -1,43 +1,42 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.145 0.014 265);
+  --background: oklch(0.975 0.004 170);
+  --foreground: oklch(0.21 0.025 190);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0.014 265);
+  --card-foreground: oklch(0.21 0.025 190);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0.014 265);
-  --primary: oklch(0.585 0.233 264);
-  --primary-foreground: oklch(0.985 0.002 247);
-  --secondary: oklch(0.968 0.007 247);
+  --popover-foreground: oklch(0.21 0.025 190);
+  --primary: oklch(0.50 0.095 172);
+  --primary-foreground: oklch(0.99 0.003 170);
+  --secondary: oklch(0.955 0.012 170);
   --secondary-foreground: oklch(0.285 0.02 265);
-  --muted: oklch(0.968 0.007 247);
-  --muted-foreground: oklch(0.556 0.02 265);
-  --accent: oklch(0.968 0.007 247);
-  --accent-foreground: oklch(0.285 0.02 265);
+  --muted: oklch(0.955 0.008 170);
+  --muted-foreground: oklch(0.50 0.022 190);
+  --accent: oklch(0.945 0.025 170);
+  --accent-foreground: oklch(0.30 0.06 175);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0.007 265);
-  --input: oklch(0.922 0.007 265);
-  --ring: oklch(0.585 0.233 264);
-  --chart-1: oklch(0.585 0.233 264);
-  --chart-2: oklch(0.6 0.118 184.704);
+  --border: oklch(0.905 0.012 175);
+  --input: oklch(0.88 0.014 175);
+  --ring: oklch(0.55 0.10 172);
+  --chart-1: oklch(0.50 0.095 172);
+  --chart-2: oklch(0.70 0.14 70);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.5rem;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.145 0.014 265);
-  --sidebar-primary: oklch(0.585 0.233 264);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.968 0.007 247);
-  --sidebar-accent-foreground: oklch(0.285 0.02 265);
-  --sidebar-border: oklch(0.922 0.007 265);
-  --sidebar-ring: oklch(0.585 0.233 264);
+  --radius: 0.65rem;
+  --sidebar: oklch(0.24 0.035 185);
+  --sidebar-foreground: oklch(0.93 0.012 175);
+  --sidebar-primary: oklch(0.78 0.12 165);
+  --sidebar-primary-foreground: oklch(0.20 0.03 185);
+  --sidebar-accent: oklch(0.31 0.045 180);
+  --sidebar-accent-foreground: oklch(0.98 0.005 175);
+  --sidebar-border: oklch(0.33 0.035 185);
+  --sidebar-ring: oklch(0.78 0.12 165);
 }
 
 .dark {
@@ -76,7 +75,7 @@
 }
 
 @theme inline {
-  --font-sans: 'Roboto', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', 'Geist Mono Fallback';
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -127,3 +126,6 @@
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+/* Chiffres alignés dans les montants et les tableaux */
+table, .tabular { font-variant-numeric: tabular-nums; }

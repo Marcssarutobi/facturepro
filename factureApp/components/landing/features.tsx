@@ -5,8 +5,7 @@ import {
   Eye,
   FileText,
   ReceiptText,
-  Users,
-} from "lucide-react"
+  Users, ScanBarcode, CalendarClock } from "lucide-react"
 
 const features = [
   {
@@ -35,6 +34,16 @@ const features = [
     description: "Gardez une vue simple sur les factures brouillon, envoyées, payées ou en retard.",
   },
   {
+    icon: ScanBarcode,
+    title: "Caisse et code-barres",
+    description: "Vendez en quelques secondes, avec rendu de monnaie et ticket. Plan Business.",
+  },
+  {
+    icon: CalendarClock,
+    title: "Lots et péremption",
+    description: "Les lots les plus proches de la péremption sortent d'abord, les périmés sont bloqués. Plan Business.",
+  },
+  {
     icon: Users,
     title: "Clients et équipe",
     description: "Centralisez vos clients et invitez vos collaborateurs pour travailler sur les mêmes dossiers.",
@@ -47,7 +56,7 @@ export function Features() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Une gestion de factures complète et normalisée
+            Tout ce qu'il faut derrière le comptoir
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
             FacturaPro vous accompagne de la création d'une facture de vente normalisée jusqu'au suivi du paiement.

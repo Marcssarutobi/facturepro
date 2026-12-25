@@ -139,7 +139,10 @@ export default function MembersPage() {
         setFormData({ fullname: '', email: '', role: 'member', status: 'actif' })
         toast({
           title: "Membre invité",
-          description: `Une invitation a été envoyée à ${formData.email}.`,
+          description: res.data.invitation_link
+            ? `E-mail non envoyé. Transmettez ce lien : ${res.data.invitation_link}`
+            : `Une invitation a été envoyée à ${formData.email}.`,
+          duration: res.data.invitation_link ? 120000 : 5000,
         })
       }
     } catch (err: any) {

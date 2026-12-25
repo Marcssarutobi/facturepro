@@ -94,6 +94,8 @@ type InvoiceResponse = {
     vat_rate: string
     tax_group?: TaxGroup
     specific_tax?: string
+    product_id?: number | null
+    location_id?: number | null
   }>
 }
 
@@ -161,9 +163,6 @@ export default function NewInvoicePage() {
     const now = new Date()
     setIssueDate(now.toISOString().split("T")[0])
     setDueDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0])
-    setInvoiceNumber(
-      `FAC-${now.getFullYear()}-${String(Math.floor(Math.random() * 900) + 100).padStart(3, "0")}`
-    )
   }, [isEditMode])
 
   const handleAllCustomer = async () => {
@@ -225,6 +224,8 @@ export default function NewInvoicePage() {
                     vat_rate,
                     tax_group: resolveTaxGroup(item.tax_group, vat_rate),
                     specific_tax: item.specific_tax ? Number(item.specific_tax) : 0,
+                    product_id: item.product_id ?? null,
+                    location_id: item.location_id ?? null,
                   }
                 })
               : [{ ...defaultLine, id: "1" }]
@@ -336,7 +337,7 @@ export default function NewInvoicePage() {
     try {
       const payload = {
         customer_id: selectedClient ? Number(selectedClient) : null,
-        invoice_number: invoiceNumber,
+        invoice_number: invoiceNumber || undefined,
         due_at: issueDate,
         echeance_at: dueDate,
         total_tva: totals.totalTVA,
@@ -491,6 +492,7 @@ export default function NewInvoicePage() {
                     <div className="space-y-2">
                       <Label>Numéro de facture</Label>
                       <Input
+                        placeholder="Attribué automatiquement"
                         value={invoiceNumber}
                         readOnly={!isEditMode}
                         onChange={(event) => setInvoiceNumber(event.target.value)}

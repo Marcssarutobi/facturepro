@@ -21,12 +21,14 @@ import axiosInstance from "@/lib/axiosInstance"
 import { toast } from "@/hooks/use-toast"
 import { getApiErrorMessage } from "@/lib/utils"
 import { BarcodeScanner } from "@/components/stock/BarcodeScanner"
-import type { Product, ProductCategory } from "@/lib/stockTypes"
+import type { Location, Product, ProductCategory } from "@/lib/stockTypes"
 
 const emptyForm = {
   name: "", description: "", category_id: "", barcode: "", sku: "",
-  purchase_price: "", unit_price: "", vat_rate: "0", low_stock_threshold: "5",
+  purchase_price: "", unit_price: "", vat_rate: "0", low_stock_threshold: "5", tracks_expiry: false, requires_prescription: false,
 }
+
+const emptyEntry = { location_id: "", quantity: "", batch_number: "", expiry_date: "" }
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([])
@@ -37,6 +39,37 @@ export default function ProductsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selected, setSelected] = useState<Product | null>(null)
   const [formData, setFormData] = useState(emptyForm)
+
+  const [locations, setLocations] = useState<Location[]>([])
+  const [entryFor, setEntryFor] = useState<Product | null>(null)
+  const [entry, setEntry] = useState(emptyEntry)
+
+  const openEntry = (product: Product) => {
+    setEntryFor(product)
+    setEntry({ ...emptyEntry, location_id: String((locations.find((l) => l.is_default) ?? locations[0])?.id ?? "") })
+  }
+
+  const submitEntry = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!entryFor) return
+    setLoading(true)
+    try {
+      await axiosInstance.post("/stock/in", {
+        product_id: entryFor.id,
+        location_id: entry.location_id,
+        quantity: Number(entry.quantity),
+        batch_number: entry.batch_number || null,
+        expiry_date: entry.expiry_date || null,
+      })
+      toast({ title: "Stock ajouté", description: entryFor.name })
+      setEntryFor(null)
+      fetchProducts(search)
+    } catch (error) {
+      toast({ variant: "destructive", title: "Entrée refusée", description: getApiErrorMessage(error) })
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const fetchProducts = async (searchTerm = "") => {
     setFetching(true)
@@ -63,7 +96,11 @@ export default function ProductsPage() {
     }
   }
 
-  useEffect(() => { fetchProducts(); fetchCategories() }, [])
+  useEffect(() => {
+    fetchProducts()
+    fetchCategories()
+    axiosInstance.get("/locations").then((res) => setLocations(res.data.data)).catch(() => {})
+  }, [])
 
   const openNewDialog = () => {
     setSelected(null)
@@ -83,6 +120,8 @@ export default function ProductsPage() {
       unit_price: product.unit_price,
       vat_rate: product.vat_rate,
       low_stock_threshold: String(product.low_stock_threshold),
+      tracks_expiry: !!product.tracks_expiry,
+      requires_prescription: !!product.requires_prescription,
     })
     setIsDialogOpen(true)
   }
@@ -203,7 +242,10 @@ export default function ProductsPage() {
                         </TableCell>
                         <TableCell>
                           <div className="flex gap-1">
-                            <Button size="sm" variant="ghost" onClick={() => openEditDialog(product)}>
+                            <Button size="sm" variant="outline" onClick={() => openEntry(product)}>
+                              <Plus className="h-4 w-4" /> Stock
+                            </Button>
+                            <Button size="sm" variant="ghost" aria-label="Modifier" onClick={() => openEditDialog(product)}>
                               <Edit className="h-4 w-4" />
                             </Button>
                             <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(product)}>
@@ -298,11 +340,58 @@ export default function ProductsPage() {
                 <Input type="number" min="0" value={formData.low_stock_threshold} onChange={(e) => setFormData({ ...formData, low_stock_threshold: e.target.value })} />
               </div>
             </div>
+            <div className="space-y-2 rounded-lg border p-3 text-sm">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4" checked={formData.tracks_expiry}
+                  onChange={(e) => setFormData({ ...formData, tracks_expiry: e.target.checked })} />
+                Suivre les lots et la date de péremption
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" className="h-4 w-4" checked={formData.requires_prescription}
+                  onChange={(e) => setFormData({ ...formData, requires_prescription: e.target.checked })} />
+                Délivré sur ordonnance
+              </label>
+            </div>
             <DialogFooter>
               <Button type="submit" disabled={loading} className="gap-2">
                 {loading && <Loader className="h-4 w-4 animate-spin" />}
                 Enregistrer
               </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!entryFor} onOpenChange={(open) => !open && setEntryFor(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Entrée de stock : {entryFor?.name}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={submitEntry} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="entry-location">Emplacement</Label>
+              <select id="entry-location" required className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
+                value={entry.location_id} onChange={(e) => setEntry({ ...entry, location_id: e.target.value })}>
+                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="entry-qty">Quantité reçue</Label>
+              <Input id="entry-qty" required type="number" min="1" value={entry.quantity} onChange={(e) => setEntry({ ...entry, quantity: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="entry-batch">Numéro de lot</Label>
+                <Input id="entry-batch" value={entry.batch_number} onChange={(e) => setEntry({ ...entry, batch_number: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="entry-expiry">Péremption</Label>
+                <Input id="entry-expiry" type="date" required={entryFor?.tracks_expiry} value={entry.expiry_date}
+                  onChange={(e) => setEntry({ ...entry, expiry_date: e.target.value })} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={loading}>Ajouter au stock</Button>
             </DialogFooter>
           </form>
         </DialogContent>

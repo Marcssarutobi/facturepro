@@ -38,6 +38,10 @@ export default function RegisterForm() {
     plan:    "free",
     adresse: "",
     country: "",
+    business_type: "boutique",
+    admin_name: "",
+    password: "",
+    password_confirmation: "",
   })
 
   const [paymentData, setPaymentData] = useState({
@@ -68,6 +72,13 @@ export default function RegisterForm() {
       const message = "Tous les champs sont requis."
       setError(message)
       toast({ variant: "destructive", title: "Formulaire incomplet", description: message })
+      return
+    }
+
+    if (formData.password.length < 8 || formData.password !== formData.password_confirmation) {
+      const message = "Le mot de passe doit contenir 8 caractères minimum et être identique dans les deux champs."
+      setError(message)
+      toast({ variant: "destructive", title: "Mot de passe", description: message })
       return
     }
 
@@ -130,24 +141,9 @@ export default function RegisterForm() {
 
           // ── Vérifier le paiement côté Laravel ─────────────────
           try {
-            const verif = await axiosInstance.post('/verifier-paiement', {
-              transaction_id: response.transaction.id,
-              firstname:      paymentData.firstname,
-              lastname:       paymentData.lastname,
-              phone:          paymentData.phone,
-              amount:         totalPrice,
-              months:         paymentData.months,
-              plan:           formData.plan,
-              org_name:       formData.name,
-              org_email:      formData.email,
-              org_phone:      formData.phone,
-            })
-
-            if (verif.status === 200) {
-              // ── Créer l'organisation après paiement validé ─────
-              setVerifiedTransactionId(response.transaction.id)
-              await createOrganization(response.transaction.id)
-            }
+            // Le serveur vérifie le paiement auprès de FedaPay avant de créer le compte
+            setVerifiedTransactionId(response.transaction.id)
+            await createOrganization(response.transaction.id)
 
           } catch (err: any) {
             const message = getApiErrorMessage(err, "Erreur lors de la vérification")
@@ -194,7 +190,7 @@ export default function RegisterForm() {
       if (res.status === 201) {
         toast({
           title: "Organisation créée",
-          description: `Mot de passe temporaire : ${res.data?.data?.admin?.password ?? "Admin@123"}`,
+          description: "Connectez-vous avec votre e-mail et votre mot de passe.",
         })
         router.push("/login")
       }
@@ -275,6 +271,39 @@ export default function RegisterForm() {
             />
             <p className="mt-1 text-xs text-muted-foreground">Veuillez entrer l&apos;adresse de votre organisation.</p>
           </div>
+
+          <div>
+            <label htmlFor="business_type" className="mb-1 block text-sm font-medium">Type de commerce</label>
+            <select id="business_type" value={formData.business_type} onChange={(e) => setFormData({ ...formData, business_type: e.target.value })}
+              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+              <option value="boutique">Boutique</option>
+              <option value="supermarche">Supermarché / grande surface</option>
+              <option value="pharmacie">Pharmacie</option>
+              <option value="services">Services</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="admin_name" className="mb-1 block text-sm font-medium">Votre nom complet</label>
+            <input id="admin_name" type="text" autoComplete="name" required value={formData.admin_name}
+              onChange={(e) => setFormData({ ...formData, admin_name: e.target.value })}
+              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="mb-1 block text-sm font-medium">Mot de passe (8 caractères minimum)</label>
+            <input id="password" type="password" autoComplete="new-password" minLength={8} required value={formData.password}
+              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" />
+          </div>
+
+          <div>
+            <label htmlFor="password_confirmation" className="mb-1 block text-sm font-medium">Confirmez le mot de passe</label>
+            <input id="password_confirmation" type="password" autoComplete="new-password" required value={formData.password_confirmation}
+              onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })}
+              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" />
+          </div>
+
         </div>
 
         <div className="pt-2">
