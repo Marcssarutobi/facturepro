@@ -620,7 +620,7 @@ export default function NewInvoicePage() {
                                 <button
                                   type="button"
                                   onClick={() => setPickerOpenForLine(line.id)}
-                                  className="mb-1 text-xs font-medium text-primary hover:underline"
+                                  className="mb-1 block whitespace-nowrap text-xs font-medium text-primary hover:underline"
                                 >
                                   Choisir un produit du catalogue
                                 </button>
