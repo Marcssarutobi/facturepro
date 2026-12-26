@@ -13,7 +13,7 @@ class Product extends Model
 
     protected $fillable = [
         'organization_id', 'category_id', 'name', 'description', 'barcode', 'sku',
-        'purchase_price', 'unit_price', 'vat_rate', 'low_stock_threshold', 'is_active',
+        'purchase_price', 'unit_price', 'vat_rate', 'low_stock_threshold', 'is_active', 'tracks_expiry', 'requires_prescription',
     ];
 
     protected $casts = [
@@ -21,6 +21,8 @@ class Product extends Model
         'unit_price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'is_active' => 'boolean',
+        'tracks_expiry' => 'boolean',
+        'requires_prescription' => 'boolean',
     ];
 
     public function organization(): BelongsTo

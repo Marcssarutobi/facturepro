@@ -7,6 +7,7 @@ import {
   ArrowLeftRight, Boxes, Building2, FileText, LayoutDashboard, LogOut,
   MapPin, ScanBarcode, Tags, TriangleAlert, UserCog, UserPen, Users,
 } from "lucide-react"
+import { Logo } from "@/components/logo"
 import axiosInstance from "@/lib/axiosInstance"
 import { clearStoredSession, getStoredUser, type StoredUser } from "@/lib/auth"
 import { cn } from "@/lib/utils"
@@ -73,8 +74,7 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary font-bold text-sidebar-primary-foreground">F</span>
-        <span className="text-lg font-semibold tracking-tight">FacturaPro</span>
+        <Logo className="text-lg" />
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 pb-4">

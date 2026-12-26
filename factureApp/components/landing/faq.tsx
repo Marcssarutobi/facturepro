@@ -1,8 +1,8 @@
 const faqs = [
   {
-    question: "FacturaPro permet-il de générer une facture de vente normalisée ?",
+    question: "FacturePro permet-il de générer une facture de vente normalisée ?",
     answer:
-      "Oui. FacturaPro aide à créer des factures de vente normalisées avec les informations de l'entreprise, du client, les lignes de facturation, les taxes, les totaux et un PDF professionnel.",
+      "Oui. FacturePro aide à créer des factures de vente normalisées avec les informations de l'entreprise, du client, les lignes de facturation, les taxes, les totaux et un PDF professionnel.",
   },
   {
     question: "Peut-on télécharger les factures en PDF ?",
@@ -10,9 +10,9 @@ const faqs = [
       "Oui. Les factures peuvent être prévisualisées puis téléchargées en PDF professionnel depuis l'application.",
   },
   {
-    question: "FacturaPro convient-il aux freelances et petites entreprises ?",
+    question: "FacturePro convient-il aux freelances et petites entreprises ?",
     answer:
-      "Oui. FacturaPro est pensé pour les indépendants, TPE et petites équipes qui veulent gérer leurs clients, factures et paiements dans un espace simple.",
+      "Oui. FacturePro est pensé pour les indépendants, TPE et petites équipes qui veulent gérer leurs clients, factures et paiements dans un espace simple.",
   },
 ]
 

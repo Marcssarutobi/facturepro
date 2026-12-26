@@ -1,0 +1,30 @@
+# Mise en production
+
+## Avant le déploiement
+1. **Sauvegardez la base MySQL.** Deux migrations modifient les données :
+   - les numéros de facture en double sont renommés (suffixe `-id`) ;
+   - les comptes encore en `Admin@123` ou `SuperAdmin@123` perdent leur mot de passe.
+2. **Configurez l'e-mail (SMTP)** et testez-le : les comptes ci-dessus se récupèrent par « Mot de passe oublié », et les invitations partent par e-mail.
+3. Variables du backend : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL` (adresse du site), `FEDAPAY_SECRET_KEY`, `FEDAPAY_ENV=live`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD` (12 caractères minimum).
+4. Variables du frontend : `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL`.
+5. Déployez le backend et le frontend **en même temps** (inscription et stock ont changé).
+
+## À essayer sur un environnement de test
+- **e-MECeF** : la vérification du certificat TLS est réactivée. Normalisez une facture et un avoir.
+- **FedaPay** : un abonnement complet. Seuls les paiements de moins d'une heure sont acceptés.
+- **Ticket** : impression réelle avec QZ Tray et votre imprimante.
+- **Douchette et caméra** sur la page Caisse.
+
+## Stock existant
+Le stock déjà saisi n'a ni lot ni date de péremption. Pour une pharmacie, faites un inventaire :
+sortez les quantités, puis ressaisissez-les avec lot et péremption, et cochez
+« Suivre les lots » sur les produits concernés.
+
+## Limites connues
+- Avec le Dockerfile actuel, les fichiers envoyés (logos) sont dans `/tmp` et **disparaissent au redéploiement**. Montez un disque persistant ou un stockage S3.
+- Pas de mode hors ligne : la caisse exige Internet.
+- Pas d'inventaire, de fournisseurs, de commandes, de clôture de caisse, de vente à crédit avec acomptes,
+  ni de tiers payant ou de registre d'ordonnances.
+- Un avoir (retour client) n'est possible que sur une facture normalisée. Sinon, annulez la facture.
+- La Caisse et le stock sont réservés au plan Business.
+- Les adresses `facturapro.com` (contact, référencement) restent dans le code : remplacez-les par votre domaine.

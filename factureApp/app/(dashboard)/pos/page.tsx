@@ -49,7 +49,13 @@ export default function PointOfSalePage() {
       const list: Location[] = res.data.data
       setLocations(list)
       setLocationId((list.find((l) => l.is_default) ?? list[0])?.id ?? null)
-    }).catch(() => {})
+    }).catch((error) => {
+      toast({
+        variant: "destructive",
+        title: "Emplacements indisponibles",
+        description: getApiErrorMessage(error),
+      })
+    })
   }, [])
 
   useEffect(() => {

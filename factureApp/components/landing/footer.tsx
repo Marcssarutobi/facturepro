@@ -1,3 +1,4 @@
+import { Logo } from "@/components/logo"
 import Link from "next/link"
 
 const footerLinks = {
@@ -27,7 +28,7 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-1">
             <Link href="/" className="flex items-center gap-2">
-              <img src="/logoFacture.png" alt="Logo FacturaPro" width="150" />
+              <Logo />
             </Link>
             <p className="mt-4 text-sm leading-6 text-muted-foreground">
               La solution SaaS pour créer, suivre et télécharger vos factures professionnelles.
@@ -85,7 +86,7 @@ export function Footer() {
 
         <div className="mt-12 border-t pt-8">
           <p className="text-center text-sm text-muted-foreground">
-            © {new Date().getFullYear()} FacturaPro. Tous droits réservés.
+            © {new Date().getFullYear()} FacturePro. Tous droits réservés.
           </p>
         </div>
       </div>

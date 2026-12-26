@@ -32,7 +32,7 @@ export function About() {
               Un outil de facturation conçu pour les professionnels qui avancent
             </h2>
             <p className="mt-5 text-lg leading-8 text-muted-foreground">
-              FacturaPro aide les freelances, petites entreprises et équipes à
+              FacturePro aide les freelances, petites entreprises et équipes à
               produire des factures propres, suivre les paiements et garder une
               relation client plus organisée. Notre objectif est simple : réduire
               le temps passé sur l'administratif pour vous laisser plus de place

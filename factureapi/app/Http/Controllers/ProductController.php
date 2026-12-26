@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,8 +39,28 @@ class ProductController extends Controller
         }
 
         $products = $query->orderBy('name')->paginate(20);
+        $this->addSellableQuantities($products->items());
 
         return response()->json(['success' => true, 'data' => $products]);
+    }
+
+    // Stock vendable = stock moins les lots périmés
+    private function addSellableQuantities(iterable $products): void
+    {
+        $products = collect($products);
+        $expired = ProductBatch::whereIn('product_id', $products->pluck('id'))
+            ->whereDate('expiry_date', '<', now()->toDateString())
+            ->selectRaw('product_id, location_id, SUM(quantity) as total')
+            ->groupBy('product_id', 'location_id')
+            ->get()
+            ->keyBy(fn ($row) => "{$row->product_id}:{$row->location_id}");
+
+        foreach ($products as $product) {
+            foreach ($product->stocks as $stock) {
+                $lost = (int) ($expired["{$product->id}:{$stock->location_id}"]->total ?? 0);
+                $stock->setAttribute('sellable', max(0, $stock->quantity - $lost));
+            }
+        }
     }
 
     public function findByBarcode(Request $request, string $code): JsonResponse
@@ -56,6 +77,8 @@ class ProductController extends Controller
                 'message' => 'Aucun produit ne correspond a ce code-barres.',
             ], 404);
         }
+
+        $this->addSellableQuantities([$product]);
 
         return response()->json(['success' => true, 'data' => $product]);
     }
@@ -85,6 +108,8 @@ class ProductController extends Controller
             'vat_rate' => 'nullable|numeric|min:0|max:1',
             'low_stock_threshold' => 'nullable|integer|min:0',
             'is_active' => 'sometimes|boolean',
+            'tracks_expiry' => 'sometimes|boolean',
+            'requires_prescription' => 'sometimes|boolean',
             'initial_stock' => 'nullable|array',
             'initial_stock.*.location_id' => [
                 'required_with:initial_stock',
@@ -92,6 +117,8 @@ class ProductController extends Controller
                 Rule::exists('locations', 'id')->where(fn ($query) => $query->where('organization_id', $organizationId)),
             ],
             'initial_stock.*.quantity' => 'required_with:initial_stock|integer|min:0',
+            'initial_stock.*.batch_number' => 'nullable|string|max:100',
+            'initial_stock.*.expiry_date' => ($request->boolean('tracks_expiry') ? 'required_with:initial_stock' : 'nullable') . '|date|after_or_equal:today',
         ]);
 
         $product = DB::transaction(function () use ($validated, $request, $organizationId) {
@@ -113,7 +140,13 @@ class ProductController extends Controller
                     (int) $stock['location_id'],
                     $quantity,
                     $request->user()->id,
-                    'Stock initial'
+                    'Stock initial',
+                    null,
+                    (!empty($stock['batch_number']) || !empty($stock['expiry_date'])) ? [[
+                        'batch_number' => $stock['batch_number'] ?? '',
+                        'expiry_date' => $stock['expiry_date'] ?? null,
+                        'quantity' => $quantity,
+                    ]] : []
                 );
             }
 
@@ -155,6 +188,8 @@ class ProductController extends Controller
             'vat_rate' => 'nullable|numeric|min:0|max:1',
             'low_stock_threshold' => 'nullable|integer|min:0',
             'is_active' => 'sometimes|boolean',
+            'tracks_expiry' => 'sometimes|boolean',
+            'requires_prescription' => 'sometimes|boolean',
         ]);
 
         $product->update($validated);

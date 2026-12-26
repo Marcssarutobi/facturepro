@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Product;
+use App\Models\ProductBatch;
 use App\Models\StockMovement;
+use Illuminate\Validation\ValidationException;
 use App\Services\StockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -87,7 +90,14 @@ class StockController extends Controller
             ],
             'quantity' => 'required|integer|min:1',
             'note' => 'nullable|string|max:255',
+            'batch_number' => 'nullable|string|max:100',
+            'expiry_date' => 'nullable|date|after_or_equal:today',
         ]);
+
+        if ($type === 'stock_in' && empty($validated['expiry_date'])
+            && Product::whereKey($validated['product_id'])->value('tracks_expiry')) {
+            throw ValidationException::withMessages(['expiry_date' => 'La date de péremption est obligatoire pour ce produit.']);
+        }
 
         $movement = DB::transaction(function () use ($validated, $request, $type, $organizationId) {
             if ($type === 'stock_out') {
@@ -108,7 +118,13 @@ class StockController extends Controller
                 (int) $validated['location_id'],
                 (int) $validated['quantity'],
                 $request->user()->id,
-                $validated['note'] ?? null
+                $validated['note'] ?? null,
+                null,
+                (!empty($validated['batch_number']) || !empty($validated['expiry_date'])) ? [[
+                    'batch_number' => $validated['batch_number'] ?? '',
+                    'expiry_date' => $validated['expiry_date'] ?? null,
+                    'quantity' => (int) $validated['quantity'],
+                ]] : []
             );
         });
 
@@ -117,6 +133,30 @@ class StockController extends Controller
             'message' => $type === 'stock_in' ? 'Entree de stock enregistree' : 'Sortie de stock enregistree',
             'data' => $movement->load(['product', 'fromLocation', 'toLocation']),
         ], 201);
+    }
+
+    // Ruptures proches et lots périmés ou bientôt périmés (90 jours)
+    public function alerts(Request $request): JsonResponse
+    {
+        $organizationId = $request->user()->organization_id;
+
+        $lowStock = Product::where('organization_id', $organizationId)
+            ->where('is_active', true)
+            ->withSum('stocks as total_quantity', 'quantity')
+            ->get()
+            ->filter(fn ($p) => (int) $p->total_quantity <= $p->low_stock_threshold)
+            ->map(fn ($p) => ['id' => $p->id, 'name' => $p->name, 'quantity' => (int) $p->total_quantity, 'threshold' => $p->low_stock_threshold])
+            ->values();
+
+        $expiring = ProductBatch::whereHas('product', fn ($q) => $q->where('organization_id', $organizationId))
+            ->where('quantity', '>', 0)
+            ->whereNotNull('expiry_date')
+            ->whereDate('expiry_date', '<=', now()->addDays(90)->toDateString())
+            ->with(['product:id,name', 'location:id,name'])
+            ->orderBy('expiry_date')
+            ->get();
+
+        return response()->json(['success' => true, 'data' => ['low_stock' => $lowStock, 'expiring' => $expiring]]);
     }
 
     public function movements(Request $request): JsonResponse

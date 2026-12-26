@@ -8,7 +8,6 @@ use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ReceiptPrintController;
 use App\Http\Controllers\InvoiceController;
-use App\Http\Controllers\PayementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\SuperAdminDashboardController;
 use App\Http\Controllers\ItemTemplateController;
@@ -31,31 +30,35 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Routes publiques (pas besoin d'être connecté)
-Route::post('/login', [UserController::class, 'login']);
-Route::post('/password/forgot', [PasswordResetController::class, 'forgot']);
-Route::post('/password/reset', [PasswordResetController::class, 'reset']);
-Route::post('/organizations',         [OrganizationController::class, 'store']);
-Route::post('/verifier-paiement',[PayementController::class, 'verifier']);
+Route::middleware('throttle:auth')->group(function () {
+    Route::post('/login', [UserController::class, 'login']);
+    Route::post('/password/forgot', [PasswordResetController::class, 'forgot']);
+    Route::post('/password/reset', [PasswordResetController::class, 'reset']);
+    Route::post('/organizations', [OrganizationController::class, 'store']);
+});
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'account.active'])->group(function () {
 
     // Organizations
     Route::get('/organizations',          [OrganizationController::class, 'index']);
-    Route::post('/organizations/change-plan', [OrganizationController::class, 'changePlan']);
-    Route::put('/organizations/emcef',    [OrganizationController::class, 'updateemcef']);
+    Route::middleware('role:admin')->group(function () {
+        Route::post('/organizations/change-plan', [OrganizationController::class, 'changePlan']);
+        Route::put('/organizations/emcef', [OrganizationController::class, 'updateemcef']);
+        Route::delete('/organizations/emcef', [OrganizationController::class, 'disable']);
+        Route::put('/organizations/{organization}', [OrganizationController::class, 'update']);
+        Route::delete('/organizations/{organization}', [OrganizationController::class, 'destroy']);
+        Route::post('users/invite', [UserController::class, 'invite']);
+        Route::put('users/{user}', [UserController::class, 'update']);
+        Route::delete('users/{user}', [UserController::class, 'destroy']);
+    });
     Route::get('/organizations/{organization}',    [OrganizationController::class, 'show']);
-    Route::put('/organizations/{organization}',    [OrganizationController::class, 'update']);
-    Route::delete('/organizations/{organization}', [OrganizationController::class, 'destroy']);
 
     Route::post('logout', [UserController::class, 'logout']);
     Route::get('me', [UserController::class, 'me']);
 
     // Users / membres
     Route::get('users', [UserController::class, 'index']);
-    Route::post('users/invite', [UserController::class, 'invite']);
     Route::get('users/{user}', [UserController::class, 'show']);
-    Route::put('users/{user}', [UserController::class, 'update']);
-    Route::delete('users/{user}', [UserController::class, 'destroy']);
     Route::get('profile', [UserController::class, 'profile']);
     Route::put('profile', [UserController::class, 'updateProfile']);
 
@@ -70,13 +73,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('customers', CustomerController::class);
 
     // Invoices
-    Route::apiResource('invoices', InvoiceController::class);
-    Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf']);
-    Route::put('invoices/{invoice}/status', [InvoiceController::class, 'updateStatus']);
-    Route::post('/invoices/{invoice}/send', [InvoiceController::class, 'send']);
-    Route::post('/invoices/{invoice}/normalize', [InvoiceNormalizationController::class, 'normalize']);
-    Route::post('/invoices/{invoice}/credit-note', [InvoiceController::class, 'storeCreditNote']);
-    Route::get('/invoices/{invoice}/print-ticket', [ReceiptPrintController::class, 'printTicket']);
+    Route::middleware('role:sales')->group(function () {
+        Route::apiResource('invoices', InvoiceController::class);
+        Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf']);
+        Route::put('invoices/{invoice}/status', [InvoiceController::class, 'updateStatus']);
+        Route::post('/invoices/{invoice}/send', [InvoiceController::class, 'send']);
+        Route::post('/invoices/{invoice}/normalize', [InvoiceNormalizationController::class, 'normalize']);
+        Route::post('/invoices/{invoice}/credit-note', [InvoiceController::class, 'storeCreditNote']);
+        Route::get('/invoices/{invoice}/print-ticket', [ReceiptPrintController::class, 'printTicket']);
+    });
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index']);
@@ -86,7 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // ---------- Module Stock & Vente (plan Business uniquement) ----------
-    Route::middleware('stock.module')->group(function () {
+    Route::middleware(['stock.module', 'role:stock'])->group(function () {
         Route::apiResource('locations', LocationController::class)->except(['show']);
         Route::apiResource('product-categories', ProductCategoryController::class)->except(['show']);
         Route::apiResource('products', ProductController::class);
@@ -96,6 +101,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('stock/in', [StockController::class, 'stockIn']);
         Route::post('stock/out', [StockController::class, 'stockOut']);
         Route::get('stock/movements', [StockController::class, 'movements']);
+        Route::get('stock/alerts', [StockController::class, 'alerts']);
     });
 
 });

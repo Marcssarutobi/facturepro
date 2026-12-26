@@ -31,7 +31,7 @@ export function Trust() {
             Confidentialité et support au cœur du service
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
-            FacturaPro manipule des informations sensibles. La page explique clairement
+            FacturePro manipule des informations sensibles. La page explique clairement
             comment nous pensons la protection des données et l'accompagnement client.
           </p>
         </div>

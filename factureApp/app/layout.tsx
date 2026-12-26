@@ -9,10 +9,10 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://facturapro.com'
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  applicationName: 'FacturaPro',
+  applicationName: 'FacturePro',
   title: {
-    default: 'FacturaPro - Logiciel de facturation en ligne',
-    template: '%s | FacturaPro',
+    default: 'FacturePro - Logiciel de facturation en ligne',
+    template: '%s | FacturePro',
   },
   description:
     'Logiciel SaaS pour créer, suivre et télécharger des factures professionnelles et des factures de vente normalisées.',
@@ -22,11 +22,11 @@ export const metadata: Metadata = {
     'facture de vente normalisée',
     'générateur de facture PDF',
     'gestion de factures',
-    'FacturaPro',
+    'FacturePro',
   ],
-  authors: [{ name: 'FacturaPro' }],
-  creator: 'FacturaPro',
-  publisher: 'FacturaPro',
+  authors: [{ name: 'FacturePro' }],
+  creator: 'FacturePro',
+  publisher: 'FacturePro',
   robots: {
     index: true,
     follow: true,

@@ -7,6 +7,8 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
@@ -49,25 +51,44 @@ class UserController extends Controller
             ],
         ]);
 
-        $plainPassword = str()->random(16);
+        $code = Str::upper(Str::random(8));
 
         $user = User::create([
             ...collect($validated)->except('location_ids')->all(),
-            'password' => Hash::make($plainPassword),
+            'password' => Hash::make(Str::random(40)),
             'organization_id' => $request->user()->organization_id,
             'invited_by' => $request->user()->id,
             'status' => 'inactif',
         ]);
+        $user->forceFill([
+            'invited_at' => now(),
+            'reset_code' => Hash::make($code),
+            'reset_code_expires_at' => now()->addDays(3),
+        ])->save();
 
         if (!empty($validated['location_ids'])) {
             $user->locations()->sync($validated['location_ids']);
         }
 
+        $link = rtrim(config('app.frontend_url'), '/') . '/reset-password?' . http_build_query(['email' => $user->email, 'code' => $code]);
+        $emailSent = true;
+
+        try {
+            Mail::raw(
+                "Bonjour {$user->fullname},\n\nVous êtes invité(e) à rejoindre {$request->user()->organization->name} sur FacturePro.\n"
+                . "Choisissez votre mot de passe (lien valable 3 jours) :\n{$link}\n",
+                fn ($mail) => $mail->to($user->email, $user->fullname)->subject('Votre invitation FacturePro')
+            );
+        } catch (\Throwable $e) {
+            report($e);
+            $emailSent = false;
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'Utilisateur cree',
+            'message' => $emailSent ? 'Invitation envoyée par e-mail.' : "L'e-mail n'a pas pu partir : transmettez le lien vous-même.",
             'data' => $user,
-            'password' => $plainPassword,
+            'invitation_link' => $emailSent ? null : $link,
         ], 201);
     }
 
@@ -102,7 +123,20 @@ class UserController extends Controller
             ],
         ]);
 
+        $losesAdmin = $user->role === 'admin'
+            && (($validated['role'] ?? 'admin') !== 'admin' || ($validated['status'] ?? $user->status) !== 'actif');
+        if ($losesAdmin) {
+            $this->ensureAnotherAdmin($user);
+        }
+
         $user->update(collect($validated)->except('location_ids')->all());
+
+        if (isset($validated['status'])) {
+            $user->forceFill(['invited_at' => null])->save();
+            if ($validated['status'] !== 'actif') {
+                $user->tokens()->delete();
+            }
+        }
 
         if ($request->has('location_ids')) {
             $user->locations()->sync($validated['location_ids'] ?? []);
@@ -119,7 +153,14 @@ class UserController extends Controller
     public function destroy(Request $request, User $user): JsonResponse
     {
         $this->ensureUserAccess($request, $user);
+        abort_if($user->id === $request->user()->id, 422, 'Vous ne pouvez pas supprimer votre propre compte.');
+        if ($user->role === 'admin') {
+            $this->ensureAnotherAdmin($user);
+        }
+        // Supprimer un vendeur effacerait ses factures (cascade en base)
+        abort_if($user->invoices()->exists(), 422, 'Ce membre a des factures : suspendez-le au lieu de le supprimer.');
 
+        $user->tokens()->delete();
         $user->delete();
 
         return response()->json([
@@ -214,11 +255,25 @@ class UserController extends Controller
 
         $user->update($updateData);
 
+        // Changer de mot de passe déconnecte les autres appareils
+        if (!empty($validated['password'])) {
+            $user->tokens()->whereKeyNot($user->currentAccessToken()->id)->delete();
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Profil mis à jour avec succès.',
             'data' => $user,
         ]);
+    }
+
+    private function ensureAnotherAdmin(User $user): void
+    {
+        abort_unless(
+            User::where('organization_id', $user->organization_id)->where('role', 'admin')->where('status', 'actif')->whereKeyNot($user->id)->exists(),
+            422,
+            "L'organisation doit garder au moins un administrateur actif."
+        );
     }
 
     private function ensureUserAccess(Request $request, User $user): void

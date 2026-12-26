@@ -172,7 +172,7 @@
                 @else
                     <img src="{{ public_path('/logoFacture.png') }}" alt="Logo" class="org-logo" width="100">
                 @endif
-                <p class="company-name">{{ $org->name ?? 'FacturaPro' }}</p>
+                <p class="company-name">{{ $org->name ?? 'FacturePro' }}</p>
                 <div class="muted">
                     <div>{{ $org->adresse ?? 'Adresse non renseignee' }}</div>
                     <div>{{ $org->email ?? 'Email non renseigne' }} — {{ $org->phone ?? 'Telephone non renseigne' }}</div>
@@ -225,7 +225,7 @@
             </td>
             <td style="width: 50%; padding-left: 16px;">
                 <p class="section-label">Preparee par</p>
-                <p style="font-weight:700; margin:0 0 2px;">{{ $invoice->user->fullname ?? 'Equipe FacturaPro' }}</p>
+                <p style="font-weight:700; margin:0 0 2px;">{{ $invoice->user->fullname ?? 'Equipe FacturePro' }}</p>
                 <div class="muted">{{ $invoice->user->email ?? 'Email non renseigne' }}</div>
             </td>
         </tr>

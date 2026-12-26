@@ -16,10 +16,10 @@ class ReceiptPrintController extends Controller
      * GET /api/invoices/{invoice}/print-ticket
      * Retourne les commandes ESC/POS en base64, prêtes pour QZ Tray.
      */
-    public function printTicket(Invoice $invoice): JsonResponse
+    public function printTicket(\Illuminate\Http\Request $request, Invoice $invoice): JsonResponse
     {
         // Vérifie que l'utilisateur a bien le droit de voir cette facture
-        $this->authorize('view', $invoice);
+        abort_unless($invoice->organization_id === $request->user()->organization_id, 404);
 
         $invoice->load(['items', 'organization']);
 

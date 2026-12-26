@@ -3,16 +3,16 @@ import { CheckCircle2 } from "lucide-react"
 
 const highlights = [
   {
-    title: "Informations client centralisées",
-    description: "Sélectionnez un client existant ou ajoutez ses coordonnées au moment de créer la facture.",
+    title: "Le chiffre d'affaires en un coup d'œil",
+    description: "Ventes du mois, factures payées et montants en attente dès la connexion.",
   },
   {
-    title: "Calculs plus simples",
-    description: "Ajoutez vos prestations, quantités, prix, taxes et remises avec un total lisible immédiatement.",
+    title: "Douze mois d'activité",
+    description: "Suivez l'évolution de vos ventes mois par mois.",
   },
   {
-    title: "Aperçu et téléchargement PDF",
-    description: "Prévisualisez la facture de vente normalisée, vérifiez le rendu, puis téléchargez le PDF professionnel.",
+    title: "Vos dernières factures",
+    description: "Retrouvez leur montant et leur statut, puis téléchargez-les en PDF.",
   },
 ]
 
@@ -24,10 +24,10 @@ export function ProductPreview() {
           <div className="relative order-2 lg:order-1">
             <div className="overflow-hidden rounded-xl border bg-card shadow-lg">
               <Image
-                src="/apercu.png"
-                alt="Aperçu de l'interface de création d'une facture de vente normalisée"
-                width={900}
-                height={600}
+                src="/apercu-tableau.png"
+                alt="Tableau de bord FacturePro avec des données de démonstration"
+                width={1600}
+                height={1000}
                 className="w-full"
               />
             </div>
@@ -35,12 +35,10 @@ export function ProductPreview() {
 
           <div className="order-1 lg:order-2">
             <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-              Un workflow pensé pour facturer sans friction
+              Pilotez votre commerce sans tableur
             </h2>
             <p className="mt-4 text-lg text-muted-foreground">
-              L'interface vous guide étape par étape : client, lignes de facture,
-              vérification, puis génération du PDF normalisé. Tout reste lisible,
-              même quand vous gérez plusieurs factures en parallèle.
+              Chaque vente en caisse ou facture met à jour votre tableau de bord.
             </p>
 
             <div className="mt-8 space-y-6">

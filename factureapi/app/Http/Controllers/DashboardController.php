@@ -30,7 +30,7 @@ class DashboardController extends Controller
         // ✅ CA net : les avoirs (FA) sont déduits, pas additionnés
         $totalRevenue = $this->netPaidRevenue($organization->id);
         $pendingInvoices = Invoice::where('organization_id', $organization->id)
-            ->where('status', '!=', 'paid')
+            ->whereIn('status', ['sent', 'overdue'])->whereNotIn('type', ['FA', 'EA'])
             ->where('due_at', '<', Carbon::now())
             ->count();
         $totalReminders = Reminder::where('organization_id', $organization->id)->count();
@@ -67,7 +67,7 @@ class DashboardController extends Controller
 
         $paidInvoices = Invoice::where('organization_id', $organization->id)->where('status', 'paid')->count();
         $pendingAmount = Invoice::where('organization_id', $organization->id)
-            ->where('status', '!=', 'paid')
+            ->whereIn('status', ['sent', 'overdue'])->whereNotIn('type', ['FA', 'EA'])
             ->where('due_at', '<', Carbon::now())
             ->sum('total_ttc');
         // ✅ CA du mois net : les avoirs (FA) émis ce mois sont déduits

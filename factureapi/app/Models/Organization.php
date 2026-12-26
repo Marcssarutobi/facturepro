@@ -19,6 +19,7 @@ class Organization extends Model
         'emcef_nim',     // ← nouveau
         'emcef_active',  // ← nouveau
         'invoice_template', // ← design de facture choisi
+        'business_type',
     ];
 
     // ─────────────────────────────────────────

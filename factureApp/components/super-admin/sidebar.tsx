@@ -53,7 +53,7 @@ export function SuperAdminSidebar() {
           </div>
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.2em] text-amber-300">Super Admin</p>
-            <h2 className="text-lg font-semibold">Console FacturaPro</h2>
+            <h2 className="text-lg font-semibold">Console FacturePro</h2>
           </div>
         </div>
         <p className="mt-4 text-sm text-stone-300">

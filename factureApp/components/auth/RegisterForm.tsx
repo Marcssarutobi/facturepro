@@ -114,7 +114,7 @@ export default function RegisterForm() {
         public_key: process.env.NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY,
         transaction: {
           amount:      totalPrice,
-          description: `Abonnement FacturaPro Plan ${formData.plan} — ${paymentData.months} mois`,
+          description: `Abonnement FacturePro Plan ${formData.plan} — ${paymentData.months} mois`,
         },
         customer: {
           firstname: paymentData.firstname,

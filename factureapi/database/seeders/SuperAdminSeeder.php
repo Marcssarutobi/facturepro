@@ -10,11 +10,17 @@ class SuperAdminSeeder extends Seeder
 {
     public function run(): void
     {
+        $password = config('services.super_admin.password');
+        if (!$password || strlen($password) < 12) {
+            $this->command?->warn('Super admin non créé : définissez SUPER_ADMIN_PASSWORD (12 caractères minimum).');
+            return;
+        }
+
         User::firstOrCreate(
-            ['email' => env('SUPER_ADMIN_EMAIL', 'superadmin@facturapro.com')],
+            ['email' => config('services.super_admin.email')],
             [
-                'fullname' => env('SUPER_ADMIN_NAME', 'Super Admin'),
-                'password' => Hash::make(env('SUPER_ADMIN_PASSWORD', 'SuperAdmin@123')),
+                'fullname' => config('services.super_admin.name'),
+                'password' => Hash::make($password),
                 'organization_id' => null,
                 'role' => 'superAdmin',
                 'status' => 'actif',

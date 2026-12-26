@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Organization;
+use Illuminate\Support\Carbon;
+use App\Models\Payement;
 use App\Models\User;
 use FedaPay\FedaPay;
 use FedaPay\Transaction;
@@ -37,14 +39,17 @@ class OrganizationController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:organizations,email',
-            'phone' => 'nullable|string|max:20',
+            'email' => 'required|email|unique:organizations,email|unique:users,email',
+            'phone' => 'required|string|max:20|unique:organizations,phone',
+            'business_type' => 'nullable|in:boutique,supermarche,pharmacie,services',
+            'admin_name' => 'nullable|string|max:255',
+            'password' => 'required|string|min:8|confirmed',
             'plan' => 'required|in:free,pro,business',
             'months' => 'required_unless:plan,free|integer|in:1,3,6,9,12',
             'transaction_id' => 'required_unless:plan,free|integer',
             'adresse' => 'required|string',
             'country' => 'required|string',
-            'logo' => 'nullable|image|max:2048',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
         if ($validated['plan'] === 'free') {
@@ -73,28 +78,32 @@ class OrganizationController extends Controller
         $validated['is_active'] = true;
 
         $organizationData = $validated;
-        unset($organizationData['months'], $organizationData['transaction_id']);
+        unset($organizationData['months'], $organizationData['transaction_id'], $organizationData['admin_name'], $organizationData['password']);
 
-        return DB::transaction(function () use ($organizationData) {
+        return DB::transaction(function () use ($organizationData, $validated) {
+            if ($validated['plan'] !== 'free') {
+                $this->consumeTransaction($validated, $organizationData);
+            }
+
             $organization = Organization::create($organizationData);
 
-            $plainPassword = 'Admin@123';
-
             $user = User::create([
-                'fullname' => 'Admin Admin',
+                'fullname' => $validated['admin_name'] ?? $organization->name,
                 'email' => $organizationData['email'],
-                'password' => Hash::make($plainPassword),
+                'password' => Hash::make($validated['password']),
                 'organization_id' => $organization->id,
                 'role' => 'admin',
                 'status' => 'actif',
                 'invited_by' => null,
             ]);
 
+            // Un emplacement par défaut pour pouvoir vendre tout de suite
+            $organization->locations()->create(['name' => 'Boutique principale', 'type' => 'boutique', 'is_default' => true]);
+
             try {
                 Mail::send('emails.admin_welcome', [
                     'user' => $user,
                     'organization' => $organization,
-                    'password' => $plainPassword,
                 ], function ($mail) use ($user) {
                     $mail->to($user->email, $user->fullname)
                         ->subject('Bienvenue sur FacturePro');
@@ -113,7 +122,6 @@ class OrganizationController extends Controller
                         'fullname' => $user->fullname,
                         'email' => $user->email,
                         'role' => $user->role,
-                        'password' => $plainPassword,
                     ],
                 ],
             ], 201);
@@ -172,7 +180,8 @@ class OrganizationController extends Controller
             'phone' => 'nullable|string|max:20',
             'adresse' => 'sometimes|string',
             'country' => 'nullable|string|max:255',
-            'logo' => 'nullable|image|max:2048',
+            'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
+            'business_type' => 'sometimes|in:boutique,supermarche,pharmacie,services',
             'invoice_template' => ['sometimes', Rule::in(array_keys(Organization::INVOICE_TEMPLATES))],
         ]);
 
@@ -216,6 +225,7 @@ class OrganizationController extends Controller
         );
 
         $limits = Organization::PLAN_LIMITS[$validated['plan']];
+        $this->consumeTransaction($validated, $organization->only(['name', 'email', 'phone']));
         $planExpiresAt = now()->addMonths((int) $validated['months']);
 
         $updatedOrganization = DB::transaction(function () use ($validated, $organization, $limits, $planExpiresAt) {
@@ -360,6 +370,26 @@ class OrganizationController extends Controller
         ], 403));
     }
 
+    // Enregistre la transaction : la contrainte d'unicité interdit de la rejouer.
+    private function consumeTransaction(array $data, array $organization): void
+    {
+        $id = (string) $data['transaction_id'];
+        abort_if(Payement::where('transaction_id', $id)->exists(), 422, 'Ce paiement a déjà été utilisé.');
+
+        Payement::forceCreate([
+            'transaction_id' => $id,
+            'firstname' => $data['firstname'] ?? '-',
+            'lastname' => $data['lastname'] ?? '-',
+            'phone' => $data['phone'] ?? '-',
+            'amount' => Organization::PLAN_PRICES[$data['plan']] * (int) $data['months'],
+            'months' => (int) $data['months'],
+            'plan' => $data['plan'],
+            'org_name' => $organization['name'],
+            'org_email' => $organization['email'],
+            'org_phone' => $organization['phone'] ?? '-',
+        ]);
+    }
+
     private function validatePaidPlanTransaction(
         int $transactionId,
         string $plan,
@@ -400,6 +430,10 @@ class OrganizationController extends Controller
                 'message' => 'Le montant valide par FedaPay ne correspond pas au plan choisi.',
             ], 422));
         }
+
+        // Un vieux paiement (le sien ou celui d'un autre) ne doit pas servir
+        $createdAt = $transaction->created_at ?? null;
+        abort_if(!$createdAt || Carbon::parse($createdAt)->lt(now()->subHour()), 422, 'Ce paiement est trop ancien. Contactez le support.');
 
         return $expectedAmount;
     }

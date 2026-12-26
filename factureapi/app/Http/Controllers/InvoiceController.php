@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Invoice;
 use App\Models\InvoiceItems;
 use App\Models\ItemTemplate;
-use App\Models\ProductStock;
+use App\Models\Organization;
 use App\Models\StockMovement;
+use App\Services\StockService;
 use App\Services\EmcefNormalizationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,7 @@ use BaconQrCode\Writer;
 
 class InvoiceController extends Controller
 {
-    public function __construct(private readonly EmcefNormalizationService $normalizationService)
+    public function __construct(private readonly EmcefNormalizationService $normalizationService, private readonly StockService $stockService)
     {
     }
 
@@ -82,7 +83,11 @@ class InvoiceController extends Controller
                 ),
             ],
             'anonymous_customer_name' => 'nullable|string|max:255',
-            'invoice_number' => 'required|string|unique:invoices,invoice_number',
+            'invoice_number' => [
+                'nullable', 'string', 'max:60',
+                Rule::unique('invoices', 'invoice_number')->where('organization_id', $request->user()->organization_id),
+            ],
+            'status' => 'nullable|in:draft,sent,paid',
             'due_at' => 'required|date',
             'echeance_at' => 'required|date',
             'total_tva' => 'nullable|numeric|min:0',
@@ -121,6 +126,9 @@ class InvoiceController extends Controller
         ]);
 
         $invoice = DB::transaction(function () use ($validated, $request) {
+            // Verrou sur l'organisation : quota et numérotation sans doublon.
+            $organization = Organization::whereKey($request->user()->organization_id)->lockForUpdate()->first();
+            abort_unless($organization->canCreateInvoice(), 403, 'Limite mensuelle de factures atteinte. Passez au plan Pro.');
 
             $totalHt = collect($validated['items'])->sum(
                 fn ($item) => $item['quantity'] * $item['unit_price']
@@ -137,7 +145,7 @@ class InvoiceController extends Controller
 
             if (empty($validated['customer_id'])) {
                 $anonymousName = $validated['anonymous_customer_name']
-                    ?? 'Client anonyme #' . now()->timestamp;
+                    ?? 'Client comptant';
             }
 
             // ✅ Type e-MECeF : FV (vente locale) ou EV (vente à l'exportation)
@@ -152,7 +160,9 @@ class InvoiceController extends Controller
             $invoice = Invoice::create([
                 'customer_id' => $validated['customer_id'] ?? null,
                 'anonymous_customer_name' => $anonymousName, // ✅ ICI
-                'invoice_number' => $validated['invoice_number'],
+                'invoice_number' => $validated['invoice_number'] ?? $this->nextInvoiceNumber($organization->id),
+                'status' => $validated['status'] ?? 'draft',
+                'payment_type' => $validated['payment_type'] ?? null,
                 'due_at' => $validated['due_at'],
                 'echeance_at' => $validated['echeance_at'],
                 'total_tva' => $totalTva,
@@ -176,9 +186,7 @@ class InvoiceController extends Controller
                 // Si la ligne référence un produit du catalogue (module Stock
                 // & Vente), on décrémente le stock de l'emplacement choisi et
                 // on journalise le mouvement, comme une vente classique.
-                if (!empty($item['product_id']) && !empty($item['location_id'])) {
-                    $this->decrementStockForSale($invoiceItem, $item, $request->user());
-                }
+                $this->sellFromStock($invoiceItem, $item, $request->user());
             }
 
             // On ne mémorise dans les suggestions de saisie libre (ItemTemplate)
@@ -212,7 +220,10 @@ class InvoiceController extends Controller
             return null;
         }
 
-        $invoice->update(['status' => 'paid']);
+        // Un avoir garde son statut : il ne devient "payé" que si la vente l'était
+        if (!$invoice->isCreditNote()) {
+            $invoice->update(['status' => 'paid']);
+        }
 
         $result = $this->normalizationService->normalize(
             $invoice,
@@ -231,31 +242,35 @@ class InvoiceController extends Controller
         ];
     }
 
-    // Décrémente le stock du produit vendu à l'emplacement choisi, et
-    // journalise le mouvement (type 'sale') pour garder une trace jusqu'à
-    // la ligne de facture qui l'a déclenché.
-    private function decrementStockForSale($invoiceItem, array $item, $user): void
+    // Sort du stock une ligne liée à un produit du catalogue
+    private function sellFromStock($invoiceItem, array $item, $user): void
     {
-        $stock = ProductStock::firstOrCreate(
-            ['product_id' => $item['product_id'], 'location_id' => $item['location_id']],
-            ['quantity' => 0]
-        );
-
-        if ($stock->quantity < $item['quantity']) {
-            abort(422, "Stock insuffisant pour ce produit à l'emplacement sélectionné ({$stock->quantity} disponible).");
+        if (empty($item['product_id']) || empty($item['location_id'])) {
+            return;
         }
 
-        $stock->decrement('quantity', $item['quantity']);
+        $this->stockService->decrease(
+            $user->organization_id,
+            (int) $item['product_id'],
+            (int) $item['location_id'],
+            (int) $item['quantity'],
+            $user->id,
+            'sale',
+            null,
+            $invoiceItem->id
+        );
+    }
 
-        StockMovement::create([
-            'organization_id' => $user->organization_id,
-            'product_id' => $item['product_id'],
-            'user_id' => $user->id,
-            'type' => 'sale',
-            'from_location_id' => $item['location_id'],
-            'quantity' => $item['quantity'],
-            'invoice_item_id' => $invoiceItem->id,
-        ]);
+    private function nextInvoiceNumber(int $organizationId): string
+    {
+        $prefix = 'FAC-' . now()->year . '-';
+        $last = Invoice::where('organization_id', $organizationId)
+            ->where('invoice_number', 'like', $prefix . '%')
+            ->pluck('invoice_number')
+            ->map(fn ($n) => (int) substr($n, strlen($prefix)))
+            ->max() ?? 0;
+
+        return $prefix . str_pad((string) ($last + 1), 5, '0', STR_PAD_LEFT);
     }
 
     // Enregistre/actualise le "catalogue" de descriptions utilisées par l'organisation,
@@ -311,6 +326,8 @@ class InvoiceController extends Controller
             'quantity' => 'nullable|integer|min:1',
             // ✅ Normalisation automatique à la création de l'avoir
             'auto_normalize' => 'sometimes|boolean',
+            // Faux si la marchandise n'est pas revendable (cassée, périmée)
+            'restock' => 'sometimes|boolean',
             'payment_type' => 'nullable|in:ESPECES,MOBILEMONEY,CARTEBANCAIRE,VIREMENT,CHEQUES,CREDIT,AUTRE',
         ]);
 
@@ -323,47 +340,42 @@ class InvoiceController extends Controller
             ], 422);
         }
 
-        if ($validated['scope'] === 'partiel') {
-            $originalItem = $invoice->items->firstWhere('id', (int) $validated['item_id']);
+        $creditNote = DB::transaction(function () use ($invoice, $validated, $request) {
+            // Le verrou empêche deux avoirs simultanés de dépasser la facture
+            Invoice::whereKey($invoice->id)->lockForUpdate()->first();
 
-            if (!$originalItem) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Cet article n'appartient pas à la facture d'origine.",
-                ], 422);
+            $wanted = $validated['scope'] === 'partiel'
+                ? $invoice->items->where('id', (int) $validated['item_id'])
+                : $invoice->items;
+            abort_if($wanted->isEmpty(), 422, "Cet article n'appartient pas à la facture d'origine.");
+
+            $itemsPayload = [];
+            $returns = [];
+            foreach ($wanted as $item) {
+                $returned = $this->stockService->returnedQuantity($item->id);
+                $remaining = $item->quantity - $returned;
+                $quantity = $validated['scope'] === 'partiel'
+                    ? (int) ($validated['quantity'] ?? $remaining)
+                    : $remaining;
+
+                abort_if($quantity > $remaining, 422, "Il ne reste que {$remaining} unité(s) à créditer sur cette ligne.");
+                if ($quantity < 1) {
+                    continue;
+                }
+
+                $returns[] = [$item, $quantity, $returned];
+                $itemsPayload[] = [
+                    'description' => $item->description,
+                    'quantity' => $quantity,
+                    'unit_price' => $item->unit_price,
+                    'vat_rate' => $item->vat_rate,
+                    'tax_group' => $item->tax_group,
+                    'specific_tax' => round((float) $item->specific_tax * $quantity / $item->quantity, 2),
+                    'original_item_id' => $item->id,
+                ];
             }
+            abort_if(!$itemsPayload, 422, 'Cette facture a déjà été entièrement créditée.');
 
-            $quantity = $validated['quantity'] ?? $originalItem->quantity;
-
-            if ($quantity > $originalItem->quantity) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "La quantité de l'avoir ne peut pas dépasser la quantité facturée ({$originalItem->quantity}).",
-                ], 422);
-            }
-
-            $itemsPayload = [[
-                'description' => $originalItem->description,
-                'quantity' => $quantity,
-                'unit_price' => $originalItem->unit_price,
-                'vat_rate' => $originalItem->vat_rate,
-                'tax_group' => $originalItem->tax_group,
-                'specific_tax' => $originalItem->specific_tax,
-                'original_item_id' => $originalItem->id,
-            ]];
-        } else {
-            $itemsPayload = $invoice->items->map(fn ($item) => [
-                'description' => $item->description,
-                'quantity' => $item->quantity,
-                'unit_price' => $item->unit_price,
-                'vat_rate' => $item->vat_rate,
-                'tax_group' => $item->tax_group,
-                'specific_tax' => $item->specific_tax,
-                'original_item_id' => $item->id,
-            ])->all();
-        }
-
-        $creditNote = DB::transaction(function () use ($invoice, $itemsPayload, $validated, $request) {
             $totalHt = collect($itemsPayload)->sum(
                 fn ($item) => $item['quantity'] * $item['unit_price']
             );
@@ -376,6 +388,8 @@ class InvoiceController extends Controller
 
             $creditNote = Invoice::create([
                 'invoice_number' => $this->generateCreditNoteNumber($invoice),
+                // L'avoir d'une vente encaissée se déduit du chiffre d'affaires
+                'status' => $invoice->status === 'paid' ? 'paid' : 'sent',
                 // ✅ FA pour un avoir local, EA si la facture de vente d'origine
                 // était une facture d'exportation (EV).
                 'type' => Invoice::resolveType(true, $invoice->isExport()),
@@ -394,6 +408,12 @@ class InvoiceController extends Controller
 
             foreach ($itemsPayload as $item) {
                 $creditNote->items()->create($item);
+            }
+
+            if ($validated['restock'] ?? true) {
+                foreach ($returns as [$item, $quantity, $offset]) {
+                    $this->stockService->returnSaleItem($invoice, $item, $quantity, $offset, $request->user());
+                }
             }
 
             return $creditNote;
@@ -421,7 +441,7 @@ class InvoiceController extends Controller
         $number = $base;
         $suffix = 1;
 
-        while (Invoice::where('invoice_number', $number)->exists()) {
+        while (Invoice::where('organization_id', $invoice->organization_id)->where('invoice_number', $number)->exists()) {
             $suffix++;
             $number = $base . '-' . $suffix;
         }
@@ -464,44 +484,7 @@ class InvoiceController extends Controller
 
         $invoice->load(['customer', 'user', 'items', 'organization', 'originalInvoice']);
 
-        // ✅ Convertir l'URL du logo en chemin local pour DomPDF
-        if ($invoice->organization->logo) {
-            $logoPath = str_replace(
-                url('/storage'),
-                storage_path('app/public'),
-                $invoice->organization->logo
-            );
-
-            // Vérifier que le fichier existe et le convertir en base64
-            if (file_exists($logoPath)) {
-                $extension = pathinfo($logoPath, PATHINFO_EXTENSION);
-                $mimeType  = match(strtolower($extension)) {
-                    'png'  => 'image/png',
-                    'jpg', 'jpeg' => 'image/jpeg',
-                    'svg'  => 'image/svg+xml',
-                    default => 'image/png',
-                };
-                $invoice->organization->logo_base64 = 'data:' . $mimeType . ';base64,' . base64_encode(file_get_contents($logoPath));
-            } else {
-                $invoice->organization->logo_base64 = null;
-            }
-        }
-
-        // ✅ Générer QR code si facture normalisée
-        if ($invoice->is_normalized && $invoice->emcef_qr_code) {
-
-            $renderer = new \BaconQrCode\Renderer\ImageRenderer(
-                new \BaconQrCode\Renderer\RendererStyle\RendererStyle(300),
-                new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
-            );
-
-            $writer = new \BaconQrCode\Writer($renderer);
-
-            $qrCode = $writer->writeString($invoice->emcef_qr_code);
-
-            $invoice->qr_code_base64 =
-                'data:image/svg+xml;base64,' . base64_encode($qrCode);
-        }
+        $this->prepareForPdf($invoice);
 
         $pdf = Pdf::loadView($invoice->organization->invoicePdfView(), [
             'invoice' => $invoice,
@@ -529,7 +512,7 @@ class InvoiceController extends Controller
             'status' => 'required|in:draft,sent,paid,overdue,cancelled',
         ]);
 
-        $invoice->update(['status' => $request->status]);
+        DB::transaction(fn () => $this->changeStatus($request, $invoice, $request->status));
 
         return response()->json([
             'success' => true,
@@ -538,10 +521,34 @@ class InvoiceController extends Controller
         ]);
     }
 
+    private function changeStatus(Request $request, Invoice $invoice, string $status): void
+    {
+        $current = Invoice::whereKey($invoice->id)->lockForUpdate()->value('status');
+
+        if ($status === $current) {
+            return;
+        }
+
+        abort_if($invoice->isCreditNote() && $status === 'cancelled', 422, 'Un avoir ne peut pas être annulé.');
+        abort_if($current === 'cancelled', 422, 'Une facture annulée ne peut pas être réactivée. Créez-en une nouvelle.');
+
+        if ($invoice->is_normalized) {
+            abort_if(in_array($status, ['draft', 'cancelled'], true), 422, 'Facture normalisée : émettez un avoir pour l\'annuler.');
+        }
+
+        if ($status === 'cancelled' && !$invoice->isCreditNote()) {
+            $this->stockService->restoreInvoiceStock($invoice, $request->user(), 'Annulation facture');
+        }
+
+        $invoice->update(['status' => $status]);
+    }
+
     // PUT /api/invoices/{id}
     public function update(Request $request, Invoice $invoice): JsonResponse
     {
         $this->ensureSameOrganization($request, $invoice);
+        $this->ensureEditable($invoice);
+        abort_if($invoice->status === 'cancelled', 422, 'Une facture annulée ne peut plus être modifiée.');
 
         $validated = $request->validate([
             'customer_id' => [
@@ -554,7 +561,7 @@ class InvoiceController extends Controller
             'invoice_number' => [
                 'sometimes',
                 'string',
-                Rule::unique('invoices', 'invoice_number')->ignore($invoice->id),
+                Rule::unique('invoices', 'invoice_number')->where('organization_id', $invoice->organization_id)->ignore($invoice->id),
             ],
             'due_at' => 'sometimes|date',
             'echeance_at' => 'sometimes|date',
@@ -567,13 +574,23 @@ class InvoiceController extends Controller
             'items.*.vat_rate' => 'nullable|numeric|min:0|max:1',
             'items.*.tax_group' => 'nullable|in:A,B',
             'items.*.specific_tax' => 'nullable|numeric|min:0',
+            'items.*.product_id' => [
+                'nullable',
+                Rule::exists('products', 'id')->where('organization_id', $invoice->organization_id),
+            ],
+            'items.*.location_id' => [
+                'nullable',
+                'required_with:items.*.product_id',
+                Rule::exists('locations', 'id')->where('organization_id', $invoice->organization_id),
+            ],
             // ✅ Facture de vente à l'exportation (client hors du Bénin) -> type EV au lieu de FV
             'is_export' => 'sometimes|boolean',
             // ✅ AIB (Acompte sur Impôt sur le Bénéfice) : N/A (null), 1% ou 5%
             'aib_rate' => 'nullable|in:1,5',
         ]);
 
-        return DB::transaction(function () use ($invoice, $validated) {
+        return DB::transaction(function () use ($invoice, $validated, $request) {
+            $this->lockAndRecheck($invoice);
             // ✅ Une facture de vente ne peut basculer qu'entre FV et EV
             // (le type avoir FA/EA est déterminé à la création de l'avoir).
             if (array_key_exists('is_export', $validated) && !$invoice->isCreditNote()) {
@@ -585,6 +602,24 @@ class InvoiceController extends Controller
             }
 
             if (isset($validated['items'])) {
+                // Rendre l'ancien stock avant de vendre les nouvelles lignes.
+                // Un client ancien qui ne renvoie pas product_id le conserve.
+                $previous = $invoice->items()->get();
+                foreach ($validated['items'] as $i => $item) {
+                    $old = $previous->firstWhere('description', $item['description']);
+                    if (!array_key_exists('product_id', $item) && $old?->product_id) {
+                        $validated['items'][$i]['product_id'] = $old->product_id;
+                        $validated['items'][$i]['location_id'] = $old->location_id;
+                    }
+                }
+                // Mêmes produits et quantités : le stock ne bouge pas (un lot
+                // périmé depuis la vente ne doit pas bloquer la correction)
+                $stockKey = fn ($i) => data_get($i, 'product_id') ? data_get($i, 'product_id') . ':' . data_get($i, 'location_id') . ':' . (int) data_get($i, 'quantity') : null;
+                $sameStock = $previous->map($stockKey)->filter()->sort()->values()->all()
+                    === collect($validated['items'])->map($stockKey)->filter()->sort()->values()->all();
+                if (!$sameStock) {
+                    $this->stockService->restoreInvoiceStock($invoice, $request->user(), 'Modification facture');
+                }
                 $invoice->items()->delete();
 
                 $totalHt = collect($validated['items'])->sum(
@@ -605,10 +640,17 @@ class InvoiceController extends Controller
                         (float) ($item['vat_rate'] ?? 0)
                     );
 
-                    $invoice->items()->create($item);
+                    $created = $invoice->items()->create($item);
+                    if (!$sameStock) {
+                        $this->sellFromStock($created, $item, $request->user());
+                    } elseif ($key = $stockKey($created)) {
+                        $old = $previous->first(fn ($p) => $stockKey($p) === $key);
+                        StockMovement::where('invoice_item_id', $old->id)->update(['invoice_item_id' => $created->id]);
+                        $previous = $previous->reject(fn ($p) => $p->id === $old->id);
+                    }
                 }
 
-                $this->upsertItemTemplates($invoice->organization_id, $validated['items']);
+                $this->upsertItemTemplates($invoice->organization_id, collect($validated['items'])->reject(fn ($i) => !empty($i['product_id']))->all());
 
                 $validated['total_ht'] = $totalHt;
                 $validated['total_tva'] = $totalTva;
@@ -616,7 +658,12 @@ class InvoiceController extends Controller
                 unset($validated['items']);
             }
 
+            $status = $validated['status'] ?? null;
+            unset($validated['status'], $validated['is_export']);
             $invoice->update($validated);
+            if ($status) {
+                $this->changeStatus($request, $invoice, $status);
+            }
 
             return response()->json([
                 'success' => true,
@@ -630,8 +677,15 @@ class InvoiceController extends Controller
     public function destroy(Request $request, Invoice $invoice): JsonResponse
     {
         $this->ensureSameOrganization($request, $invoice);
+        $this->ensureEditable($invoice);
 
-        $invoice->delete();
+        DB::transaction(function () use ($request, $invoice) {
+            $this->lockAndRecheck($invoice);
+            if ($invoice->status !== 'cancelled') {
+                $this->stockService->restoreInvoiceStock($invoice, $request->user(), 'Suppression facture');
+            }
+            $invoice->delete();
+        });
 
         return response()->json([
             'success' => true,
@@ -657,49 +711,10 @@ class InvoiceController extends Controller
 
         $invoice->load(['customer', 'items', 'organization', 'user', 'originalInvoice']);
 
-        // ✅ 🔥 AJOUT ICI (logo_base64)
-        if ($invoice->organization->logo) {
-            $logoPath = str_replace(
-                url('/storage'),
-                storage_path('app/public'),
-                $invoice->organization->logo
-            );
-
-            if (file_exists($logoPath)) {
-                $extension = pathinfo($logoPath, PATHINFO_EXTENSION);
-
-                $mimeType = match (strtolower($extension)) {
-                    'png'  => 'image/png',
-                    'jpg', 'jpeg' => 'image/jpeg',
-                    'svg'  => 'image/svg+xml',
-                    default => 'image/png',
-                };
-
-                $invoice->organization->logo_base64 =
-                    'data:' . $mimeType . ';base64,' . base64_encode(file_get_contents($logoPath));
-            } else {
-                $invoice->organization->logo_base64 = null;
-            }
-        }
-
-        // ✅ Générer QR code si facture normalisée
-        if ($invoice->is_normalized && $invoice->emcef_qr_code) {
-
-            $renderer = new \BaconQrCode\Renderer\ImageRenderer(
-                new \BaconQrCode\Renderer\RendererStyle\RendererStyle(300),
-                new \BaconQrCode\Renderer\Image\SvgImageBackEnd()
-            );
-
-            $writer = new \BaconQrCode\Writer($renderer);
-
-            $qrCode = $writer->writeString($invoice->emcef_qr_code);
-
-            $invoice->qr_code_base64 =
-                'data:image/svg+xml;base64,' . base64_encode($qrCode);
-        }
+        $this->prepareForPdf($invoice);
 
         // Vérifier que le client a un email
-        if (!$invoice->customer->email) {
+        if (!$invoice->customer?->email) {
             return response()->json([
                 'success' => false,
                 'message' => 'Ce client n\'a pas d\'adresse email.',
@@ -765,6 +780,8 @@ class InvoiceController extends Controller
 
         } catch (\Exception $e) {
 
+            report($e);
+
             // Nettoyer le PDF si erreur
             if ($pdfPath && Storage::exists($pdfPath)) {
                 Storage::delete($pdfPath);
@@ -772,8 +789,42 @@ class InvoiceController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Erreur lors de l\'envoi : ' . $e->getMessage(),
+                'message' => "L'envoi a échoué. Vérifiez la configuration e-mail puis réessayez.",
             ], 500);
+        }
+    }
+
+    // Deux requêtes simultanées ne doivent pas rendre le stock deux fois
+    private function lockAndRecheck(Invoice $invoice): void
+    {
+        $fresh = Invoice::whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+        $invoice->setRawAttributes($fresh->getAttributes(), true);
+        $this->ensureEditable($invoice);
+    }
+
+    private function ensureEditable(Invoice $invoice): void
+    {
+        abort_if($invoice->is_normalized, 422, 'Cette facture est normalisée : elle ne peut plus être modifiée ni supprimée. Émettez un avoir.');
+        abort_if($invoice->isCreditNote(), 422, 'Un avoir ne peut pas être modifié ni supprimé.');
+        abort_if($invoice->creditNotes()->exists(), 422, 'Cette facture a des avoirs : elle est verrouillée.');
+    }
+
+    private function prepareForPdf(Invoice $invoice): void
+    {
+        if ($invoice->organization->logo) {
+            $path = str_replace(url('/storage'), storage_path('app/public'), $invoice->organization->logo);
+            $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+                'jpg', 'jpeg' => 'image/jpeg',
+                default => 'image/png',
+            };
+            $invoice->organization->logo_base64 = is_file($path)
+                ? 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($path))
+                : null;
+        }
+
+        if ($invoice->is_normalized && $invoice->emcef_qr_code) {
+            $writer = new Writer(new ImageRenderer(new RendererStyle(300), new SvgImageBackEnd()));
+            $invoice->qr_code_base64 = 'data:image/svg+xml;base64,' . base64_encode($writer->writeString($invoice->emcef_qr_code));
         }
     }
 

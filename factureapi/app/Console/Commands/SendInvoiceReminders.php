@@ -34,14 +34,17 @@ class SendInvoiceReminders extends Command
         $this->info('Vérification des factures en retard...');
 
         // ── 1. Mettre à jour en overdue les factures dont l'échéance est dépassée ──
-        $updatedCount = Invoice::whereNotIn('status', ['paid', 'cancelled', 'overdue'])
-            ->where('echeance_at', '<', now())
+        $updatedCount = Invoice::where('status', 'sent')
+            ->whereNotIn('type', ['FA', 'EA'])
+            ->whereDate('echeance_at', '<', now()->toDateString())
             ->update(['status' => 'overdue']);
 
         $this->info("{$updatedCount} facture(s) passée(s) en overdue.");
 
         // ── 2. Récupérer les factures overdue pour les relances ────────────────────
         $overdueInvoices = Invoice::where('status', 'overdue')
+            ->whereNotIn('type', ['FA', 'EA'])
+            ->whereHas('customer', fn ($q) => $q->whereNotNull('email'))
             ->where('echeance_at', '<', now())
             ->with(['customer', 'organization', 'organization.users'])
             ->get();
@@ -56,7 +59,7 @@ class SendInvoiceReminders extends Command
             }
 
             // Calculer le nombre de jours de retard
-            $daysOverdue = Carbon::parse($invoice->echeance_at)->diffInDays(now());
+            $daysOverdue = (int) Carbon::parse($invoice->echeance_at)->startOfDay()->diffInDays(now()->startOfDay());
 
             // Envoyer uniquement à J+7 et J+14
             if (!in_array($daysOverdue, [7, 14])) {

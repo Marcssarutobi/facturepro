@@ -14,7 +14,7 @@ const structuredData = {
     {
       "@type": "Organization",
       "@id": `${siteUrl}/#organization`,
-      name: "FacturaPro",
+      name: "FacturePro",
       url: siteUrl,
       logo: `${siteUrl}/logoFacture.png`,
       contactPoint: {
@@ -27,11 +27,11 @@ const structuredData = {
     {
       "@type": "SoftwareApplication",
       "@id": `${siteUrl}/#software`,
-      name: "FacturaPro",
+      name: "FacturePro",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: siteUrl,
-      image: `${siteUrl}/dashbord.png`,
+      image: `${siteUrl}/og.png`,
       description:
         "Logiciel SaaS de facturation pour créer des factures de vente normalisées, générer des PDF professionnels, gérer les clients et suivre les paiements.",
       offers: [
@@ -64,10 +64,10 @@ const structuredData = {
       mainEntity: [
         {
           "@type": "Question",
-          name: "FacturaPro permet-il de générer une facture de vente normalisée ?",
+          name: "FacturePro permet-il de générer une facture de vente normalisée ?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Oui. FacturaPro aide à créer des factures de vente normalisées avec les informations de l'entreprise, du client, les lignes de facturation, les taxes, les totaux et un PDF professionnel.",
+            text: "Oui. FacturePro aide à créer des factures de vente normalisées avec les informations de l'entreprise, du client, les lignes de facturation, les taxes, les totaux et un PDF professionnel.",
           },
         },
         {
@@ -80,10 +80,10 @@ const structuredData = {
         },
         {
           "@type": "Question",
-          name: "FacturaPro convient-il aux freelances et petites entreprises ?",
+          name: "FacturePro convient-il aux freelances et petites entreprises ?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Oui. FacturaPro est pensé pour les indépendants, TPE et petites équipes qui veulent gérer leurs clients, factures et paiements dans un espace simple.",
+            text: "Oui. FacturePro est pensé pour les indépendants, TPE et petites équipes qui veulent gérer leurs clients, factures et paiements dans un espace simple.",
           },
         },
       ],

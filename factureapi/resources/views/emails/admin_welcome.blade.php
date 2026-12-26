@@ -18,7 +18,7 @@
 
                             <div style="display: block; padding: 12px 16px; border-radius: 8px; background: #111827; color: #ffffff; font-size: 16px; letter-spacing: 0.02em; margin: 0 0 12px;">
                                 <div style="text-align: left;"><strong>Courriel :</strong> {{ $user->email }}</div>
-                                <div style="text-align: left;"><strong>Mot de passe :</strong> {{ $password }}</div>
+                                <div style="text-align: left;"><strong>Mot de passe :</strong> celui que vous avez choisi à l'inscription</div>
                             </div>
 
                             <p style="margin: 0 0 24px; color: #4b5563; line-height: 1.6;">Pour vous connecter, rendez-vous sur <a href="https://facturepro-sogs.vercel.app/login">https://facturepro-sogs.vercel.app/login</a> et utilisez ces identifiants. Nous vous recommandons de changer ce mot de passe après votre première connexion.</p>

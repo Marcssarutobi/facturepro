@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -27,6 +28,23 @@ class EmcefNormalizationService
      * }
      */
     public function normalize(Invoice $invoice, User $user, ?string $paymentType = null): array
+    {
+        $lock = Cache::lock("emcef:{$invoice->id}", 120);
+
+        if (!$lock->get()) {
+            return $this->fail('Normalisation déjà en cours pour cette facture.', 409);
+        }
+
+        try {
+            $invoice->refresh();
+
+            return $this->send($invoice, $user, $paymentType);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function send(Invoice $invoice, User $user, ?string $paymentType): array
     {
         $org = $user->organization;
 
@@ -87,26 +105,15 @@ class EmcefNormalizationService
 
         // ───────── 1. CHECK API ─────────
         try {
-            $statusRes = Http::withHeaders($headers)->withoutVerifying()->timeout(10)->get($apiUrl);
-
-            Log::info('e-MCF CHECK', [
-                'url'      => $apiUrl,
-                'token'    => $org->emcef_token,
-                'http'     => $statusRes->status(),
-                'response' => $statusRes->json(),
-            ]);
+            $statusRes = Http::withHeaders($headers)->timeout(10)->get($apiUrl);
 
             if (!$statusRes->successful() || !$statusRes->json('status')) {
-                return $this->fail('API e-MCF indisponible.', 503, [
-                    'url'      => $apiUrl,
-                    'http'     => $statusRes->status(),
-                    'response' => $statusRes->json(),
-                ]);
+                return $this->fail('API e-MCF indisponible.', 503);
             }
         } catch (\Throwable $e) {
             Log::error('e-MCF status error: ' . $e->getMessage());
 
-            return $this->fail('Impossible de contacter e-MCF.', 503, $e->getMessage());
+            return $this->fail('Impossible de contacter e-MCF.', 503);
         }
 
         // ───────── 2. CALCUL DGI STRICT ─────────
@@ -206,7 +213,6 @@ class EmcefNormalizationService
         // ───────── 4. ENVOI ─────────
         try {
             $res = Http::withHeaders($headers)
-                ->withoutVerifying()
                 ->timeout(30)
                 ->post($apiUrl, $payload);
 
@@ -231,7 +237,6 @@ class EmcefNormalizationService
         // ───────── 5. CONFIRMATION ─────────
         try {
             $confirmRes = Http::withHeaders($headers)
-                ->withoutVerifying()
                 ->timeout(30)
                 ->put("{$apiUrl}/{$uid}/confirm");
 

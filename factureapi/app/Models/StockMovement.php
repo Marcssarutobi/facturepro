@@ -12,8 +12,10 @@ class StockMovement extends Model
 
     protected $fillable = [
         'organization_id', 'product_id', 'user_id', 'type',
-        'from_location_id', 'to_location_id', 'quantity', 'note', 'invoice_item_id',
+        'from_location_id', 'to_location_id', 'quantity', 'note', 'invoice_item_id', 'batches',
     ];
+
+    protected $casts = ['batches' => 'array'];
 
     public function organization(): BelongsTo
     {

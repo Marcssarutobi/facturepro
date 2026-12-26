@@ -59,7 +59,7 @@ export function Features() {
             Tout ce qu'il faut derrière le comptoir
           </h2>
           <p className="mt-4 text-lg text-muted-foreground">
-            FacturaPro vous accompagne de la création d'une facture de vente normalisée jusqu'au suivi du paiement.
+            FacturePro vous accompagne de la création d'une facture de vente normalisée jusqu'au suivi du paiement.
           </p>
         </div>
 

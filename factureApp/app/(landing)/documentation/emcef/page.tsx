@@ -14,7 +14,7 @@ import {
 export const metadata: Metadata = {
   title: "Obtenir votre token e-MCF (DGI Bénin) — Documentation",
   description:
-    "Guide pas à pas pour créer votre compte e-MECeF auprès de la DGI, récupérer votre token d'authentification et l'activer dans les paramètres de votre organisation FacturaPro.",
+    "Guide pas à pas pour créer votre compte e-MECeF auprès de la DGI, récupérer votre token d'authentification et l'activer dans les paramètres de votre organisation FacturePro.",
   alternates: {
     canonical: "/documentation/emcef",
   },
@@ -38,7 +38,7 @@ const steps = [
   {
     title: "Choisissez l'option « J'ai un SFE »",
     description:
-      "Lors de la configuration de votre point de vente, sélectionnez l'option indiquant que vous utilisez votre propre Système de Facturation d'Entreprise (SFE) plutôt que l'interface en ligne fournie par la DGI — c'est le cas avec FacturaPro.",
+      "Lors de la configuration de votre point de vente, sélectionnez l'option indiquant que vous utilisez votre propre Système de Facturation d'Entreprise (SFE) plutôt que l'interface en ligne fournie par la DGI — c'est le cas avec FacturePro.",
   },
   {
     title: "Récupérez votre token d'authentification",
@@ -46,9 +46,9 @@ const steps = [
       "Une fois votre demande traitée par la DGI (habituellement sous 72h), vous recevez une clé d'authentification (un token). Ce token se trouve également dans votre espace e-MECeF, généralement dans la section dédiée aux clés API.",
   },
   {
-    title: "Renseignez le token dans FacturaPro",
+    title: "Renseignez le token dans FacturePro",
     description:
-      "Connectez-vous à FacturaPro, ouvrez Organisation → Paramètres e-MCF, puis collez votre IFU et votre token dans les champs correspondants. Activez ensuite l'option « Actif EMCEF » et enregistrez.",
+      "Connectez-vous à FacturePro, ouvrez Organisation → Paramètres e-MCF, puis collez votre IFU et votre token dans les champs correspondants. Activez ensuite l'option « Actif EMCEF » et enregistrez.",
   },
   {
     title: "Normalisez votre première facture",
@@ -79,7 +79,7 @@ export default function EmcefDocumentationPage() {
           <CardContent className="flex gap-4 p-5">
             <ShieldCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
             <p className="text-sm leading-6 text-muted-foreground">
-              Le token est délivré par la DGI, pas par FacturaPro. FacturaPro
+              Le token est délivré par la DGI, pas par FacturePro. FacturePro
               se contente de l'utiliser pour transmettre vos factures à
               l'e-MECeF en votre nom. Il vous appartient de le garder
               confidentiel.
@@ -120,7 +120,7 @@ export default function EmcefDocumentationPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <KeyRound className="h-5 w-5 text-primary" />
-              Où renseigner le token dans FacturaPro ?
+              Où renseigner le token dans FacturePro ?
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">

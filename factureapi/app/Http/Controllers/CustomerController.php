@@ -87,6 +87,8 @@ class CustomerController extends Controller
     {
         $this->ensureCustomerAccess($request, $customer);
 
+        // Les factures gardent le nom du client après sa suppression
+        $customer->invoices()->whereNull('anonymous_customer_name')->update(['anonymous_customer_name' => $customer->fullname]);
         $customer->delete();
 
         return response()->json([

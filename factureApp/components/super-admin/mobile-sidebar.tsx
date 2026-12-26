@@ -70,7 +70,7 @@ export function SuperAdminMobileSidebar() {
             </div>
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-amber-300">Super Admin</p>
-              <span className="text-base font-semibold">Console FacturaPro</span>
+              <span className="text-base font-semibold">Console FacturePro</span>
             </div>
           </SheetTitle>
         </SheetHeader>

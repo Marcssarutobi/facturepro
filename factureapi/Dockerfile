@@ -43,5 +43,7 @@ CMD ["sh", "-c", "\
     && php artisan config:cache \
     && php artisan migrate --force \
     && php artisan db:seed --force \
+    && (php artisan storage:link || true) \
+    && (php artisan schedule:work > /proc/1/fd/1 2>&1 &) \
     && php-fpm -D \
     && nginx -g 'daemon off;'"]

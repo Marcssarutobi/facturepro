@@ -39,9 +39,9 @@ export function Hero() {
             <div className="relative overflow-hidden rounded-xl border bg-card shadow-2xl">
               <Image
                 src="/apercu-caisse.png"
-                alt="Écran de caisse FacturaPro avec données de démonstration"
-                width={1366}
-                height={800}
+                alt="Écran de caisse FacturePro avec données de démonstration"
+                width={1600}
+                height={1000}
                 className="w-full"
                 priority
               />

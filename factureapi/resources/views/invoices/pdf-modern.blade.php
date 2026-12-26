@@ -261,7 +261,7 @@
                         >
                     @endif
 
-                    <h1 class="company-name">{{ $invoice->organization->name ?? 'FacturaPro' }}</h1>
+                    <h1 class="company-name">{{ $invoice->organization->name ?? 'FacturePro' }}</h1>
                     <div class="muted">
                         <div>{{ $invoice->organization->adresse ?? 'Adresse non renseignee' }}</div>
                         <div>{{ $invoice->organization->email ?? 'Email non renseigne' }}</div>
@@ -327,7 +327,7 @@
                 <td class="cell-gap-left" style="width: 50%;">
                     <div class="card-plain">
                         <p class="label">Preparee par</p>
-                        <p class="section-title">{{ $invoice->user->fullname ?? 'Equipe FacturaPro' }}</p>
+                        <p class="section-title">{{ $invoice->user->fullname ?? 'Equipe FacturePro' }}</p>
                         <div class="muted">
                             <div>{{ $invoice->user->email ?? 'Email non renseigne' }}</div>
                         </div>
