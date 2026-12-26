@@ -17,7 +17,7 @@ class SuperAdminSeeder extends Seeder
         }
 
         User::firstOrCreate(
-            ['email' => config('services.super_admin.email')],
+            ['email' => mb_strtolower((string) config('services.super_admin.email'))],
             [
                 'fullname' => config('services.super_admin.name'),
                 'password' => Hash::make($password),

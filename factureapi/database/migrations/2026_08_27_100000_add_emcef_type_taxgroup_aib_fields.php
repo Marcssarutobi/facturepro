@@ -42,6 +42,10 @@ return new class extends Migration
             Schema::table('invoices', function (Blueprint $table) {
                 $table->renameColumn('type_new', 'type');
             });
+        } elseif (DB::getDriverName() === 'pgsql') {
+            // PostgreSQL : Laravel crée l'ENUM sous forme de contrainte CHECK.
+            DB::statement('ALTER TABLE invoices DROP CONSTRAINT IF EXISTS invoices_type_check');
+            DB::statement("ALTER TABLE invoices ADD CONSTRAINT invoices_type_check CHECK (type IN ('FV','FA','EV','EA'))");
         } else {
             // MySQL (prod) ne permet pas d'ajouter une valeur à un ENUM via le
             // Schema builder : on passe par une instruction MODIFY brute.
@@ -73,6 +77,11 @@ return new class extends Migration
             $table->dropColumn(['aib_rate', 'aib_amount']);
         });
 
-        DB::statement("ALTER TABLE invoices MODIFY COLUMN type ENUM('FV','FA') NOT NULL DEFAULT 'FV'");
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE invoices DROP CONSTRAINT IF EXISTS invoices_type_check');
+            DB::statement("ALTER TABLE invoices ADD CONSTRAINT invoices_type_check CHECK (type IN ('FV','FA'))");
+        } elseif (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE invoices MODIFY COLUMN type ENUM('FV','FA') NOT NULL DEFAULT 'FV'");
+        }
     }
 };

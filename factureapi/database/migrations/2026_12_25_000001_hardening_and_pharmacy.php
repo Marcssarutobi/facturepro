@@ -18,7 +18,9 @@ return new class extends Migration
 
         $this->renameDuplicateNumbers();
         try {
-            Schema::table('invoices', fn (Blueprint $t) => $t->unique(['organization_id', 'invoice_number']));
+            $index = fn () => Schema::table('invoices', fn (Blueprint $t) => $t->unique(['organization_id', 'invoice_number']));
+            // PostgreSQL abandonne toute la transaction après une erreur : on isole l'essai.
+            DB::getDriverName() === 'pgsql' ? DB::transaction($index) : $index();
         } catch (\Illuminate\Database\QueryException $e) {
             if (!str_contains($e->getMessage(), 'already exists') && !str_contains($e->getMessage(), 'Duplicate key name')) {
                 throw $e;

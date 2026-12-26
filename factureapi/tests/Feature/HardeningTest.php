@@ -210,4 +210,10 @@ class HardeningTest extends TestCase
         $this->assertFalse(Hash::check('Admin@123', $user->fresh()->password));
         (require database_path('migrations/2026_12_25_000001_hardening_and_pharmacy.php'))->up();
     }
+
+    public function test_email_case_does_not_matter_at_login(): void
+    {
+        $this->makeUser('admin', null, ['email' => 'casse@example.test', 'password' => 'motdepasse-long']);
+        $this->postJson('/api/login', ['email' => 'Casse@Example.test', 'password' => 'motdepasse-long'])->assertOk();
+    }
 }

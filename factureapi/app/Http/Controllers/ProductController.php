@@ -27,10 +27,12 @@ class ProductController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
+            // « like » ignore la casse sur MySQL, pas sur PostgreSQL
+            $like = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where(function ($query) use ($search, $like) {
+                $query->where('name', $like, "%{$search}%")
                     ->orWhere('barcode', $search)
-                    ->orWhere('sku', 'like', "%{$search}%");
+                    ->orWhere('sku', $like, "%{$search}%");
             });
         }
 

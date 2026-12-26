@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\ItemTemplate;
 use Illuminate\Http\JsonResponse;
 
@@ -15,7 +16,9 @@ class ItemTemplateController extends Controller
         $query = ItemTemplate::where('organization_id', $request->user()->organization_id);
 
         if ($request->filled('search')) {
-            $query->where('description', 'like', '%' . $request->search . '%');
+            // « like » ignore la casse sur MySQL, pas sur PostgreSQL
+            $like = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+            $query->where('description', $like, '%' . $request->search . '%');
         }
 
         $templates = $query->orderBy('description')->limit(10)->get();

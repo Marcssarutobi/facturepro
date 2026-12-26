@@ -3,9 +3,9 @@ FROM php:8.2-fpm-alpine
 # Dépendances système + extensions PHP
 RUN apk add --no-cache nginx curl zip unzip git \
     curl-dev icu-dev libxml2-dev oniguruma-dev libzip-dev \
-    libpng-dev libjpeg-turbo-dev freetype-dev \
+    libpng-dev libjpeg-turbo-dev freetype-dev postgresql-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install curl dom gd intl mbstring pdo_mysql xml zip
+    && docker-php-ext-install curl dom gd intl mbstring pdo_mysql pdo_pgsql xml zip
 
 # Installer Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
