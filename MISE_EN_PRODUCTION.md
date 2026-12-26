@@ -15,6 +15,11 @@ les formalités auprès de l'APDP avant d'ouvrir le service.
 4. Variables du frontend : `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_FEDAPAY_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL`.
 5. Déployez le backend et le frontend **en même temps** (inscription et stock ont changé).
 
+## Backend sur Render
+- Créez le service depuis le Blueprint `factureapi/render.yaml`. Renseignez `APP_URL`, `FRONTEND_URL` (origine du site, sans chemin), les variables `DB_*` et les secrets de messagerie/paiement dans Render.
+- Le Blueprint configure le port HTTP attendu par Render (`10000`) et génère `APP_KEY`. `SUPER_ADMIN_PASSWORD` doit faire au moins 12 caractères pour que le seeder crée le compte.
+- Le backend utilise une base MySQL externe ; Render ne la crée pas dans ce Blueprint. Les fichiers stockés sous `/tmp` (dont les logos) ne persistent pas après un redéploiement : prévoyez un disque persistant ou un stockage objet avant la production.
+
 ## À essayer sur un environnement de test
 - **e-MECeF** : la vérification du certificat TLS est réactivée. Normalisez une facture et un avoir.
 - **FedaPay** : un abonnement complet. Seuls les paiements de moins d'une heure sont acceptés.
