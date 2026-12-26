@@ -2,22 +2,24 @@
 
 import { Logo } from "@/components/logo"
 import { useEffect, useState } from "react"
+import { usePathname } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 
 const navLinks = [
-  { name: "Fonctionnalités", href: "#fonctionnalites" },
-  { name: "Tarifs", href: "#tarifs" },
-  { name: "Confidentialité", href: "#confidentialite" },
-  { name: "Support", href: "#support" },
-  { name: "À propos", href: "#apropos" },
-  { name: "Documentation", href: "/documentation/emcef" },
+  { name: "Fonctionnalités", href: "/fonctionnalites" },
+  { name: "Tarifs", href: "/tarifs" },
+  { name: "FAQ", href: "/faq" },
+  { name: "À propos", href: "/a-propos" },
+  { name: "Contact", href: "/contact" },
 ]
 
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+
+  const pathname = usePathname()
 
   useEffect(() => {
     const handleScroll = () => {
@@ -46,7 +48,8 @@ export function Navbar() {
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              aria-current={pathname === link.href ? "page" : undefined}
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-primary"
             >
               {link.name}
             </Link>
@@ -65,7 +68,8 @@ export function Navbar() {
         <button
           className="flex h-10 w-10 items-center justify-center rounded-lg md:hidden"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          aria-label="Ouvrir le menu"
+          aria-label={isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={isMobileMenuOpen}
         >
           {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>

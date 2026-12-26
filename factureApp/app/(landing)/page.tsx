@@ -1,12 +1,10 @@
+import { site } from "@/lib/site"
 import { Hero } from "@/components/landing/hero"
-import { Features } from "@/components/landing/features"
 import { ProductPreview } from "@/components/landing/product-preview"
-import { Pricing } from "@/components/landing/pricing"
-import { Trust } from "@/components/landing/trust"
-import { About } from "@/components/landing/about"
-import { FAQ } from "@/components/landing/faq"
+import { Explore } from "@/components/landing/explore"
+import { CallToAction } from "@/components/landing/cta"
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://facturapro.com"
+const siteUrl = site.url
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -20,7 +18,7 @@ const structuredData = {
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",
-        email: "contact@facturapro.com",
+        email: site.contactEmail,
         availableLanguage: ["fr"],
       },
     },
@@ -58,36 +56,6 @@ const structuredData = {
         "@id": `${siteUrl}/#organization`,
       },
     },
-    {
-      "@type": "FAQPage",
-      "@id": `${siteUrl}/#faq`,
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: "FacturePro permet-il de générer une facture de vente normalisée ?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Oui. FacturePro aide à créer des factures de vente normalisées avec les informations de l'entreprise, du client, les lignes de facturation, les taxes, les totaux et un PDF professionnel.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Peut-on télécharger les factures en PDF ?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Oui. Les factures peuvent être prévisualisées puis téléchargées en PDF professionnel depuis l'application.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "FacturePro convient-il aux freelances et petites entreprises ?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Oui. FacturePro est pensé pour les indépendants, TPE et petites équipes qui veulent gérer leurs clients, factures et paiements dans un espace simple.",
-          },
-        },
-      ],
-    },
   ],
 }
 
@@ -101,12 +69,9 @@ export default function LandingPage() {
         }}
       />
       <Hero />
-      <Features />
       <ProductPreview />
-      <Pricing />
-      <FAQ />
-      <Trust />
-      <About />
+      <Explore />
+      <CallToAction />
     </>
   )
 }

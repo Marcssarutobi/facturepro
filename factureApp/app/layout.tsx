@@ -1,11 +1,11 @@
+import { site } from "@/lib/site"
 import type { Metadata } from 'next'
-import { Analytics } from '@vercel/analytics/next'
+import { CookieConsent } from '@/components/cookie-consent'
 import { Toaster } from '@/components/ui/toaster'
-import Script from 'next/script'
 import '@fontsource-variable/inter'
 import './globals.css'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://facturapro.com'
+const siteUrl = site.url
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -67,11 +67,7 @@ export default function RootLayout({
       <body className={"font-sans antialiased"} suppressHydrationWarning>
         {children}
         <Toaster />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
-        <Script
-          src="https://cdn.fedapay.com/checkout.js?v=1.1.7"
-          strategy="beforeInteractive"
-        />
+        <CookieConsent />
       </body>
     </html>
   )

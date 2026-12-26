@@ -55,9 +55,9 @@ export function Features() {
     <section id="fonctionnalites" className="bg-muted/50 py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Tout ce qu'il faut derrière le comptoir
-          </h2>
+          </h1>
           <p className="mt-4 text-lg text-muted-foreground">
             FacturePro vous accompagne de la création d'une facture de vente normalisée jusqu'au suivi du paiement.
           </p>

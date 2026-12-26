@@ -2,7 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { FileCheck2, FileText, Play, ShieldCheck } from "lucide-react"
+import { FileCheck2, FileText, ShieldCheck } from "lucide-react"
 
 export function Hero() {
   return (
@@ -28,9 +28,8 @@ export function Hero() {
               <Link href="/register">Commencer gratuitement</Link>
             </Button>
             <Button size="lg" variant="outline" className="gap-2" asChild>
-              <Link href="#demo">
-                <Play className="h-4 w-4" />
-                Voir l'aperçu
+              <Link href="/fonctionnalites">
+                Voir les fonctionnalités
               </Link>
             </Button>
           </div>

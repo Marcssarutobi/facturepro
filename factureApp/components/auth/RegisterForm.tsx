@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation"
 import axiosInstance from "@/lib/axiosInstance"
 import { toast } from "@/hooks/use-toast"
 import { getApiErrorMessage } from "@/lib/utils"
-import Script from "next/script";
 
 type Step = 'registration' | 'payment'
 
@@ -27,6 +26,7 @@ export default function RegisterForm() {
   const [loading, setLoading]   = useState(false)
   const [error, setError]       = useState("")
   const [step, setStep]         = useState<Step>('registration')
+  const [accepted, setAccepted] = useState(false)
   const router                  = useRouter()
   const searchParams            = useSearchParams()
   const [verifiedTransactionId, setVerifiedTransactionId] = useState<number | null>(null)
@@ -305,6 +305,14 @@ export default function RegisterForm() {
           </div>
 
         </div>
+
+        <label className="flex items-start gap-3 text-sm text-muted-foreground">
+          <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-[var(--primary)]" />
+          <span>
+            J&apos;accepte les <a href="/conditions" target="_blank" className="text-primary underline">conditions d&apos;utilisation</a> et
+            la <a href="/confidentialite" target="_blank" className="text-primary underline">politique de confidentialité</a>.
+          </span>
+        </label>
 
         <div className="pt-2">
           <button

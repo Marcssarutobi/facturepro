@@ -1,9 +1,17 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
+import Script from 'next/script';
 import RegisterForm from '@/components/auth/RegisterForm';
+
+export const metadata: Metadata = {
+  title: 'Créer un compte',
+  alternates: { canonical: '/register' },
+};
 
 export default function RegisterPage() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-background p-6">
+      <Script src="https://cdn.fedapay.com/checkout.js?v=1.1.7" strategy="afterInteractive" />
       <div className="w-full max-w-6xl bg-transparent rounded-lg overflow-hidden shadow-lg grid grid-cols-1 md:grid-cols-2">
         {/* Left marketing / illustration */}
         <aside className="hidden md:flex flex-col justify-center gap-6 p-12 bg-gradient-to-br from-primary/90 to-secondary/80 text-primary-foreground">

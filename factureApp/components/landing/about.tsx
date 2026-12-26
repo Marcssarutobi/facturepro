@@ -28,9 +28,9 @@ export function About() {
             <p className="text-sm font-semibold uppercase tracking-wide text-primary">
               À propos
             </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
               Un outil de facturation conçu pour les professionnels qui avancent
-            </h2>
+            </h1>
             <p className="mt-5 text-lg leading-8 text-muted-foreground">
               FacturePro aide les freelances, petites entreprises et équipes à
               produire des factures propres, suivre les paiements et garder une

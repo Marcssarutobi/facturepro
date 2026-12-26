@@ -1,22 +1,21 @@
 import type { MetadataRoute } from "next"
+import { site } from "@/lib/site"
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://facturapro.com"
+const pages: [path: string, priority: number][] = [
+  ["", 1],
+  ["/fonctionnalites", 0.9],
+  ["/tarifs", 0.9],
+  ["/faq", 0.7],
+  ["/documentation/emcef", 0.7],
+  ["/register", 0.7],
+  ["/a-propos", 0.5],
+  ["/contact", 0.5],
+  ["/mentions-legales", 0.2],
+  ["/conditions", 0.2],
+  ["/confidentialite", 0.2],
+  ["/cookies", 0.2],
+]
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date()
-
-  return [
-    {
-      url: siteUrl,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${siteUrl}/register`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-  ]
+  return pages.map(([path, priority]) => ({ url: `${site.url}${path}`, priority }))
 }

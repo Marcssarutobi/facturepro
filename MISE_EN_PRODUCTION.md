@@ -1,5 +1,11 @@
 # Mise en production
 
+## À remplir : `factureApp/lib/site.ts`
+Raison sociale, forme juridique, adresse, téléphone, RCCM, IFU, directeur de la publication, hébergeur de l'API,
+e-mail de contact. Les champs vides s'affichent « à compléter » sur le site. Sur la page Conditions, rédigez aussi
+la règle de **remboursement**. Les textes légaux sont des modèles : faites-les relire par un juriste, et vérifiez
+les formalités auprès de l'APDP avant d'ouvrir le service.
+
 ## Avant le déploiement
 1. **Sauvegardez la base MySQL.** Deux migrations modifient les données :
    - les numéros de facture en double sont renommés (suffixe `-id`) ;
@@ -27,4 +33,4 @@ sortez les quantités, puis ressaisissez-les avec lot et péremption, et cochez
   ni de tiers payant ou de registre d'ordonnances.
 - Un avoir (retour client) n'est possible que sur une facture normalisée. Sinon, annulez la facture.
 - La Caisse et le stock sont réservés au plan Business.
-- Les adresses `facturapro.com` (contact, référencement) restent dans le code : remplacez-les par votre domaine.
+- L'adresse `facturapro.com` est la valeur par défaut : changez `contactEmail` dans `lib/site.ts` et définissez `NEXT_PUBLIC_SITE_URL`.

@@ -1,25 +1,36 @@
 import { Logo } from "@/components/logo"
 import Link from "next/link"
+import { CookieSettingsButton } from "@/components/cookie-consent"
 
-const footerLinks = {
-  produit: [
-    { name: "Fonctionnalités", href: "#fonctionnalites" },
-    { name: "Aperçu", href: "#demo" },
-    { name: "Tarifs", href: "#tarifs" },
-    { name: "FAQ", href: "#faq" },
-    { name: "Obtenir mon token e-MCF (Bénin)", href: "/documentation/emcef" },
-  ],
-  entreprise: [
-    { name: "À propos", href: "#apropos" },
-    { name: "Support", href: "#support" },
-    { name: "Politique de confidentialité", href: "#confidentialite" },
-  ],
-  contact: [
-    { name: "contact@facturapro.com", href: "mailto:contact@facturapro.com" },
-    { name: "Se connecter", href: "/login" },
-    { name: "Créer un compte", href: "/register" },
-  ],
-}
+const columns = [
+  {
+    title: "Produit",
+    links: [
+      { name: "Fonctionnalités", href: "/fonctionnalites" },
+      { name: "Tarifs", href: "/tarifs" },
+      { name: "FAQ", href: "/faq" },
+      { name: "Guide token e-MCF", href: "/documentation/emcef" },
+    ],
+  },
+  {
+    title: "Entreprise",
+    links: [
+      { name: "À propos", href: "/a-propos" },
+      { name: "Contact et support", href: "/contact" },
+      { name: "Se connecter", href: "/login" },
+      { name: "Créer un compte", href: "/register" },
+    ],
+  },
+  {
+    title: "Informations légales",
+    links: [
+      { name: "Mentions légales", href: "/mentions-legales" },
+      { name: "Conditions d'utilisation", href: "/conditions" },
+      { name: "Confidentialité", href: "/confidentialite" },
+      { name: "Cookies", href: "/cookies" },
+    ],
+  },
+]
 
 export function Footer() {
   return (
@@ -35,58 +46,28 @@ export function Footer() {
             </p>
           </div>
 
-          <div>
-            <h3 className="font-semibold text-foreground">Produit</h3>
-            <ul className="mt-4 space-y-3">
-              {footerLinks.produit.map((link) => (
-                <li key={link.name}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="font-semibold text-foreground">Entreprise</h3>
-            <ul className="mt-4 space-y-3">
-              {footerLinks.entreprise.map((link) => (
-                <li key={link.name}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="font-semibold text-foreground">Contact</h3>
-            <ul className="mt-4 space-y-3">
-              {footerLinks.contact.map((link) => (
-                <li key={link.name}>
-                  <Link
-                    href={link.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    {link.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {columns.map((column) => (
+            <div key={column.title}>
+              <h2 className="font-semibold text-foreground">{column.title}</h2>
+              <ul className="mt-4 space-y-3">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <Link href={link.href} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+                      {link.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
         <div className="mt-12 border-t pt-8">
           <p className="text-center text-sm text-muted-foreground">
             © {new Date().getFullYear()} FacturePro. Tous droits réservés.
+          </p>
+          <p className="mt-2 text-center">
+            <CookieSettingsButton className="text-sm text-muted-foreground underline hover:text-foreground">Gérer les cookies</CookieSettingsButton>
           </p>
         </div>
       </div>
