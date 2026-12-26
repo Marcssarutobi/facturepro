@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Lock, Mail } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Field, FormError } from '@/components/auth/fields';
+import { getApiErrorMessage } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import axiosInstance from '@/lib/axiosInstance';
 import { toast } from "@/hooks/use-toast"
@@ -11,8 +16,6 @@ export default function LoginForm() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -67,81 +70,34 @@ export default function LoginForm() {
       }
 
       toast({
-        title: "Connexion reussie",
+        title: "Connexion réussie",
         description: `Bienvenue ${res.data.data.fullname}!`,
       })
 
       setTimeout(() => router.push(getDefaultRouteForUser(res.data.data)), 200);
-    } catch (_err) {
-      setError('Erreur reseau');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Impossible de se connecter. Vérifiez votre connexion Internet.'));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-
-      {error && <div role="alert" className="text-sm text-destructive">{error}</div>}
-
-      <div>
-        <label htmlFor="email" className="block text-sm font-medium mb-1">Email</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-          placeholder="admin@exemple.com"
-          aria-invalid={!!error}
-          required
-        />
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <FormError message={error} />
+      <Field id="email" label="E-mail" icon={Mail} type="email" autoComplete="email" placeholder="vous@exemple.com"
+        value={email} onChange={(e) => setEmail(e.target.value)} required />
+      <Field id="password" label="Mot de passe" icon={Lock} type="password" autoComplete="current-password" placeholder="Votre mot de passe"
+        value={password} onChange={(e) => setPassword(e.target.value)} required />
+      <div className="text-right text-sm">
+        <Link href="/forgot-password" className="font-medium text-primary hover:underline">Mot de passe oublié ?</Link>
       </div>
-
-      <div>
-        <label htmlFor="password" className="block text-sm font-medium mb-1">Mot de passe</label>
-        <div className="relative">
-          <input
-            id="password"
-            type={showPassword ? 'text' : 'password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 pr-12 focus:outline-none focus:ring-2 focus:ring-primary"
-            placeholder="Mot de passe"
-            required
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((s) => !s)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-sm text-muted-foreground px-2 py-1 rounded"
-            aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-          >
-            {showPassword ? 'Masquer' : 'Afficher'}
-          </button>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4" />
-          <span>Se souvenir de moi</span>
-        </label>
-        <a href="/forgot-password" className="text-primary underline">Mot de passe oublie?</a>
-      </div>
-
-      <div>
-        <button
-          type="submit"
-          className="w-full bg-primary text-primary-foreground py-2 rounded-md font-medium disabled:opacity-60"
-          disabled={loading}
-        >
-          {loading ? 'Connexion...' : 'Se connecter'}
-        </button>
-      </div>
-
-      <div className="text-center text-sm text-muted-foreground">
-        Pas encore de compte? <a href="/register" className="text-primary underline">Creer une organisation</a>
-      </div>
+      <Button type="submit" className="h-11 w-full" disabled={loading}>
+        {loading ? "Connexion..." : "Se connecter"}
+      </Button>
+      <p className="text-center text-sm text-muted-foreground">
+        Pas encore de compte ? <Link href="/register" className="font-medium text-primary hover:underline">Créer un compte</Link>
+      </p>
     </form>
   );
 }

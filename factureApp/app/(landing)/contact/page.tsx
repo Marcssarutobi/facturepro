@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { PageHeader } from "@/components/landing/page-header"
 import { BookOpen, CircleHelp, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { site } from "@/lib/site"
@@ -12,13 +13,10 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-24">
-      <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">Contact et support</h1>
-      <p className="mt-4 text-lg text-muted-foreground">
-        Une question sur votre compte, un paiement ou une facture ? Écrivez-nous en indiquant le nom de votre
-        organisation et, si possible, une capture d&apos;écran. N&apos;envoyez jamais votre mot de passe ni votre token e-MCF.
-      </p>
-      <div className="mt-10 grid gap-6 md:grid-cols-3">
+    <>
+      <PageHeader eyebrow="Contact" title="Comment pouvons-nous vous aider ?" text="Indiquez le nom de votre organisation et joignez une capture si possible." />
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+      <div className="grid gap-6 md:grid-cols-3">
         <div className="rounded-xl border bg-card p-6">
           <Mail className="h-6 w-6 text-primary" />
           <h2 className="mt-4 font-semibold">Par e-mail</h2>
@@ -38,6 +36,10 @@ export default function ContactPage() {
           <Button className="mt-4" variant="outline" asChild><Link href="/documentation/emcef">Voir le guide</Link></Button>
         </div>
       </div>
-    </div>
+        <p className="mt-10 text-center text-sm text-muted-foreground">
+          N&apos;envoyez jamais votre mot de passe ni votre token e-MCF.
+        </p>
+      </div>
+    </>
   )
 }

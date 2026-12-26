@@ -36,20 +36,22 @@ export const faqs = [
   },
 ]
 
-export function FAQ() {
+export function FAQ({ showTitle = true }: { showTitle?: boolean }) {
   return (
     <section id="faq" className="bg-background py-16 sm:py-24">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        {showTitle && (
         <div className="text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Questions fréquentes
-          </h1>
+          </h2>
           <p className="mt-4 text-lg text-muted-foreground">
             Les réponses essentielles avant de choisir votre logiciel de facturation.
           </p>
         </div>
+        )}
 
-        <div className="mt-10 divide-y rounded-lg border bg-card">
+        <div className={`${showTitle ? "mt-10" : ""} divide-y rounded-lg border bg-card`}>
           {faqs.map((faq) => (
             <details key={faq.question} className="group px-5 py-4 open:bg-muted/30">
               <summary className="cursor-pointer list-none font-semibold text-foreground">

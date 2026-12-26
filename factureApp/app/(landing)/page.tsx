@@ -2,9 +2,10 @@ import { site } from "@/lib/site"
 import { Hero } from "@/components/landing/hero"
 import { ProductPreview } from "@/components/landing/product-preview"
 import { BusinessTypes } from "@/components/landing/business-types"
-import { Showcase } from "@/components/landing/showcase"
+import { Features } from "@/components/landing/features"
+import { Pricing } from "@/components/landing/pricing"
+import { FAQ } from "@/components/landing/faq"
 import { Steps } from "@/components/landing/steps"
-import { Explore } from "@/components/landing/explore"
 import { CallToAction } from "@/components/landing/cta"
 
 const siteUrl = site.url
@@ -72,11 +73,12 @@ export default function LandingPage() {
         }}
       />
       <Hero />
+      <Features />
       <BusinessTypes />
       <ProductPreview />
-      <Showcase />
       <Steps />
-      <Explore />
+      <Pricing />
+      <FAQ />
       <CallToAction />
     </>
   )

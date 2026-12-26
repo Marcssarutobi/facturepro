@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import Link from "next/link"
+import { Globe, Lock, Mail, MapPin, Phone, Store, User } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Field, FormError } from "@/components/auth/fields"
 import axiosInstance from "@/lib/axiosInstance"
 import { toast } from "@/hooks/use-toast"
 import { getApiErrorMessage } from "@/lib/utils"
@@ -13,6 +17,12 @@ const PLAN_PRICES: Record<string, number> = {
   pro:      5000,
   business: 12000,
 }
+
+const PLANS = [
+  { value: 'free',     name: 'Free',     text: '3 factures par mois' },
+  { value: 'pro',      name: 'Pro',      text: 'Factures illimitées' },
+  { value: 'business', name: 'Business', text: 'Avec caisse et stock' },
+]
 
 const MONTH_OPTIONS = [
   { value: 1,  label: '1 mois' },
@@ -206,132 +216,74 @@ export default function RegisterForm() {
   // ── Rendu étape 1 : Formulaire d'inscription ─────────────────
   if (step === 'registration') {
     return (
-      <form onSubmit={handleRegistrationSubmit} className="space-y-6">
-        {error && <div role="alert" className="text-sm text-destructive">{error}</div>}
+      <form onSubmit={handleRegistrationSubmit} className="space-y-8">
+        <FormError message={error} />
 
-        <div className="grid gap-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium">Nom de l&apos;organisation</label>
-            <input
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Ex: Acme SARL"
-              required
-            />
-            <p className="mt-1 text-xs text-muted-foreground">Ce nom sera visible par vos collaborateurs.</p>
+        <fieldset>
+          <legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Votre plan</legend>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {PLANS.map((plan) => (
+              <label key={plan.value} className="cursor-pointer rounded-lg border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+                <input type="radio" name="plan" value={plan.value} checked={formData.plan === plan.value}
+                  onChange={() => setFormData({ ...formData, plan: plan.value })} className="sr-only" />
+                <span className="block font-semibold text-foreground">{plan.name}</span>
+                <span className="block text-sm text-foreground">{PLAN_PRICES[plan.value].toLocaleString('fr-FR')} FCFA<span className="text-muted-foreground">/mois</span></span>
+                <span className="mt-1 block text-xs text-muted-foreground">{plan.text}</span>
+              </label>
+            ))}
           </div>
+        </fieldset>
 
-          <div>
-            <label className="mb-1 block text-sm font-medium">Email</label>
-            <input
-              type="email"
-              value={formData.email}
-              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Email de contact"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium">Téléphone</label>
-            <input
-              type="tel"
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Téléphone de contact"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium">Pays</label>
-            <input
-              type="text"
-              value={formData.country}
-              onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Pays de l'organisation"
-              required
-            />
-             <p className="mt-1 text-xs text-muted-foreground">Veuillez entrer le pays où votre organisation est basée.</p>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium">Adresse</label>
-            <input
-              type="text"
-              value={formData.adresse}
-              onChange={(e) => setFormData({ ...formData, adresse: e.target.value })}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Adresse"
-              required
-            />
-            <p className="mt-1 text-xs text-muted-foreground">Veuillez entrer l&apos;adresse de votre organisation.</p>
-          </div>
-
-          <div>
-            <label htmlFor="business_type" className="mb-1 block text-sm font-medium">Type de commerce</label>
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Votre commerce</legend>
+          <Field id="name" label="Nom du commerce" icon={Store} required autoComplete="organization" placeholder="Ex : Pharmacie du Marché" className="sm:col-span-2"
+            value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+          <div className="sm:col-span-2">
+            <label htmlFor="business_type" className="mb-1.5 block text-sm font-medium text-foreground">Type de commerce</label>
             <select id="business_type" value={formData.business_type} onChange={(e) => setFormData({ ...formData, business_type: e.target.value })}
-              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary">
+              className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
               <option value="boutique">Boutique</option>
               <option value="supermarche">Supermarché / grande surface</option>
               <option value="pharmacie">Pharmacie</option>
               <option value="services">Services</option>
             </select>
           </div>
+          <Field id="email" label="E-mail" icon={Mail} required type="email" autoComplete="email" placeholder="contact@exemple.com"
+            value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+          <Field id="phone" label="Téléphone" icon={Phone} required type="tel" autoComplete="tel" placeholder="+229 01 00 00 00 00"
+            value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} />
+          <Field id="country" label="Pays" icon={Globe} required autoComplete="country-name" placeholder="Bénin"
+            value={formData.country} onChange={(e) => setFormData({ ...formData, country: e.target.value })} />
+          <Field id="adresse" label="Adresse" icon={MapPin} required autoComplete="street-address" placeholder="Quartier, ville"
+            value={formData.adresse} onChange={(e) => setFormData({ ...formData, adresse: e.target.value })} />
+        </fieldset>
 
-          <div>
-            <label htmlFor="admin_name" className="mb-1 block text-sm font-medium">Votre nom complet</label>
-            <input id="admin_name" type="text" autoComplete="name" required value={formData.admin_name}
-              onChange={(e) => setFormData({ ...formData, admin_name: e.target.value })}
-              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" />
-          </div>
+        <fieldset className="grid gap-4 sm:grid-cols-2">
+          <legend className="mb-3 text-sm font-semibold uppercase tracking-wide text-primary">Votre accès administrateur</legend>
+          <Field id="admin_name" label="Votre nom complet" icon={User} required autoComplete="name" className="sm:col-span-2"
+            value={formData.admin_name} onChange={(e) => setFormData({ ...formData, admin_name: e.target.value })} />
+          <Field id="password" label="Mot de passe" icon={Lock} required type="password" autoComplete="new-password" minLength={8} hint="8 caractères minimum"
+            value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} />
+          <Field id="password_confirmation" label="Confirmez le mot de passe" icon={Lock} required type="password" autoComplete="new-password"
+            value={formData.password_confirmation} onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })} />
+        </fieldset>
 
-          <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium">Mot de passe (8 caractères minimum)</label>
-            <input id="password" type="password" autoComplete="new-password" minLength={8} required value={formData.password}
-              onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" />
-          </div>
+        <div className="space-y-4">
+          <label className="flex items-start gap-3 text-sm text-muted-foreground">
+            <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-[var(--primary)]" />
+            <span>
+              J&apos;accepte les <a href="/conditions" target="_blank" className="text-primary underline">conditions d&apos;utilisation</a> et
+              la <a href="/confidentialite" target="_blank" className="text-primary underline">politique de confidentialité</a>.
+            </span>
+          </label>
 
-          <div>
-            <label htmlFor="password_confirmation" className="mb-1 block text-sm font-medium">Confirmez le mot de passe</label>
-            <input id="password_confirmation" type="password" autoComplete="new-password" required value={formData.password_confirmation}
-              onChange={(e) => setFormData({ ...formData, password_confirmation: e.target.value })}
-              className="w-full rounded-md border border-input bg-card px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary" />
-          </div>
+          <Button type="submit" className="h-11 w-full" disabled={loading}>
+            {loading ? "Création..." : formData.plan === 'free' ? "Créer mon compte" : "Continuer vers le paiement"}
+          </Button>
 
-        </div>
-
-        <label className="flex items-start gap-3 text-sm text-muted-foreground">
-          <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-[var(--primary)]" />
-          <span>
-            J&apos;accepte les <a href="/conditions" target="_blank" className="text-primary underline">conditions d&apos;utilisation</a> et
-            la <a href="/confidentialite" target="_blank" className="text-primary underline">politique de confidentialité</a>.
-          </span>
-        </label>
-
-        <div className="pt-2">
-          <button
-            type="submit"
-            className="w-full rounded-md bg-primary py-2 font-medium text-primary-foreground disabled:opacity-60"
-            disabled={loading}
-          >
-            {loading
-              ? "Création..."
-              : formData.plan === 'free'
-                ? "Créer l'organisation"
-                : "Continuer vers le paiement →"
-            }
-          </button>
-        </div>
-
-        <div className="text-center text-sm text-muted-foreground">
-          Vous avez déjà une organisation ?{" "}
-          <a href="/login" className="text-primary underline">Se connecter</a>
+          <p className="text-center text-sm text-muted-foreground">
+            Vous avez déjà un compte ? <Link href="/login" className="font-medium text-primary hover:underline">Se connecter</Link>
+          </p>
         </div>
       </form>
     )
@@ -358,7 +310,7 @@ export default function RegisterForm() {
         </div>
       </div>
 
-      {error && <div role="alert" className="text-sm text-destructive">{error}</div>}
+      <FormError message={error} />
 
       <div className="grid gap-4">
 
@@ -368,7 +320,7 @@ export default function RegisterForm() {
           <select
             value={paymentData.months}
             onChange={(e) => setPaymentData({ ...paymentData, months: parseInt(e.target.value) })}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             required
           >
             {MONTH_OPTIONS.map((option) => (
@@ -386,7 +338,7 @@ export default function RegisterForm() {
             type="text"
             value={paymentData.firstname}
             onChange={(e) => setPaymentData({ ...paymentData, firstname: e.target.value })}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             placeholder="Votre prénom"
             required
           />
@@ -399,7 +351,7 @@ export default function RegisterForm() {
             type="text"
             value={paymentData.lastname}
             onChange={(e) => setPaymentData({ ...paymentData, lastname: e.target.value })}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             placeholder="Votre nom"
             required
           />
@@ -412,7 +364,7 @@ export default function RegisterForm() {
             type="tel"
             value={paymentData.phone}
             onChange={(e) => setPaymentData({ ...paymentData, phone: e.target.value })}
-            className="w-full rounded-md border border-input bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
             placeholder="+229 XXXXXXXX"
             required
           />
@@ -437,7 +389,7 @@ export default function RegisterForm() {
       <div className="pt-2">
         <button
           type="submit"
-          className="w-full rounded-md bg-primary py-2 font-medium text-primary-foreground disabled:opacity-60"
+          className="h-11 w-full rounded-md bg-primary font-medium text-primary-foreground disabled:opacity-60"
           disabled={loading}
         >
           {loading ? "Redirection vers FedaPay..." : `Payer ${totalPrice.toLocaleString('fr-FR')} FCFA`}

@@ -53,20 +53,22 @@ const plans = [
   },
 ]
 
-export function Pricing() {
+export function Pricing({ showTitle = true }: { showTitle?: boolean }) {
   return (
     <section id="tarifs" className="bg-muted/50 py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {showTitle && (
         <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Des tarifs simples pour démarrer vite
-          </h1>
+          </h2>
           <p className="mt-4 text-lg text-muted-foreground">
             Choisissez le plan adapté à votre activité. Vous pouvez évoluer quand votre volume de factures augmente.
           </p>
         </div>
+        )}
 
-        <div className="mt-12 grid gap-8 sm:mt-16 lg:grid-cols-3">
+        <div className={`${showTitle ? "mt-12 sm:mt-16" : ""} grid gap-8 lg:grid-cols-3`}>
           {plans.map((plan) => (
             <Card
               key={plan.name}

@@ -1,4 +1,6 @@
 import type { Metadata } from "next"
+import { PageHeader } from "@/components/landing/page-header"
+import { CallToAction } from "@/components/landing/cta"
 import { Pricing } from "@/components/landing/pricing"
 
 export const metadata: Metadata = {
@@ -9,6 +11,10 @@ export const metadata: Metadata = {
 
 export default function PricingPage() {
   return (
-    <Pricing />
+    <>
+      <PageHeader eyebrow="Tarifs" title="Des tarifs simples, en FCFA" text="Payez pour 1 à 12 mois, sans reconduction automatique." />
+      <Pricing showTitle={false} />
+      <CallToAction />
+    </>
   )
 }

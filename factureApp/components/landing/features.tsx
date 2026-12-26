@@ -50,20 +50,22 @@ const features = [
   },
 ]
 
-export function Features() {
+export function Features({ showTitle = true }: { showTitle?: boolean }) {
   return (
     <section id="fonctionnalites" className="bg-muted/50 py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {showTitle && (
         <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Tout ce qu'il faut derrière le comptoir
-          </h1>
+          </h2>
           <p className="mt-4 text-lg text-muted-foreground">
             FacturePro vous accompagne de la création d'une facture de vente normalisée jusqu'au suivi du paiement.
           </p>
         </div>
+        )}
 
-        <div className="mt-12 grid gap-6 sm:mt-16 sm:grid-cols-2 lg:grid-cols-3">
+        <div className={`${showTitle ? "mt-12 sm:mt-16" : ""} grid gap-6 sm:grid-cols-2 lg:grid-cols-3`}>
           {features.map((feature) => (
             <Card key={feature.title} className="border-border/50 bg-card transition-shadow hover:shadow-md">
               <CardHeader>

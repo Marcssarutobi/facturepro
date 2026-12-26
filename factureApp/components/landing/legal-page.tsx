@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { site } from "@/lib/site"
+import { PageHeader } from "@/components/landing/page-header"
 
 const legalPages = [
   { href: "/mentions-legales", name: "Mentions légales" },
@@ -11,6 +12,8 @@ const legalPages = [
 
 export function LegalPage({ title, current, children }: { title: string; current: string; children: ReactNode }) {
   return (
+    <>
+    <PageHeader eyebrow="Informations légales" title={title} text={`Dernière mise à jour : ${site.legalUpdatedAt}`} />
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[14rem_1fr] lg:px-8">
       <nav aria-label="Pages légales" className="flex flex-wrap gap-2 lg:sticky lg:top-24 lg:flex-col lg:self-start">
         {legalPages.map((page) => (
@@ -25,10 +28,9 @@ export function LegalPage({ title, current, children }: { title: string; current
         ))}
       </nav>
       <article className="max-w-3xl leading-7 text-muted-foreground [&_a]:text-primary [&_a]:underline [&_h2]:mb-3 [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-foreground [&_li]:mt-1 [&_p]:mt-3 [&_strong]:text-foreground [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{title}</h1>
-        <p className="text-sm">Dernière mise à jour : {site.legalUpdatedAt}</p>
         {children}
       </article>
     </div>
+    </>
   )
 }

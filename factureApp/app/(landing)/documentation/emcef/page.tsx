@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/landing/page-header"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { site } from "@/lib/site"
@@ -60,23 +61,11 @@ const steps = [
 
 export default function EmcefDocumentationPage() {
   return (
-    <div className="bg-background py-16 sm:py-24">
+    <>
+      <PageHeader eyebrow="Documentation" title="Obtenir votre token e-MCF" text="Pour normaliser vos factures au Bénin, il vous faut le token délivré par la DGI via la plateforme e-MECeF." />
+      <div className="py-16">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <p className="text-sm font-semibold uppercase tracking-wide text-primary">
-          Documentation
-        </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          Obtenir votre token e-MCF pour la facturation normalisée
-        </h1>
-        <p className="mt-4 text-lg leading-8 text-muted-foreground">
-          Au Bénin, l'émission d'une facture normalisée (facture de vente ou
-          avoir) passe par le système e-MECeF de la Direction Générale des
-          Impôts (DGI). Ce guide vous explique comment obtenir le token
-          d'authentification à renseigner dans les paramètres de votre
-          organisation, avant de commencer à normaliser vos factures.
-        </p>
-
-        <Card className="mt-8 border-border/50 bg-muted/30">
+        <Card className="border-border/50 bg-muted/30">
           <CardContent className="flex gap-4 p-5">
             <ShieldCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
             <p className="text-sm leading-6 text-muted-foreground">
@@ -91,7 +80,7 @@ export default function EmcefDocumentationPage() {
         <div className="mt-10 space-y-6">
           {steps.map((step, index) => (
             <Card key={step.title} className="border-border/50">
-              <CardHeader className="flex-row items-start gap-4 space-y-0">
+              <CardHeader className="flex flex-row items-center gap-4 space-y-0">
                 <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
                   {index + 1}
                 </div>
@@ -186,6 +175,7 @@ export default function EmcefDocumentationPage() {
           </p>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   )
 }

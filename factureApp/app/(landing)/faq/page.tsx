@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { PageHeader } from "@/components/landing/page-header"
 import { FAQ, faqs } from "@/components/landing/faq"
 import { CallToAction } from "@/components/landing/cta"
 
@@ -25,7 +26,8 @@ export default function FaqPage() {
           }).replace(/</g, "\\u003c"),
         }}
       />
-      <FAQ />
+      <PageHeader eyebrow="FAQ" title="Questions fréquentes" text="Les réponses essentielles avant de vous inscrire." />
+      <FAQ showTitle={false} />
       <CallToAction />
     </>
   )
