@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { site } from "@/lib/site"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import {
@@ -177,10 +178,10 @@ export default function EmcefDocumentationPage() {
           <p className="text-sm text-muted-foreground">
             Une question sur cette procédure ?{" "}
             <a
-              href="mailto:contact@facturapro.com"
+              href={`mailto:${site.contactEmail}`}
               className="font-medium text-primary hover:underline"
             >
-              contact@facturapro.com
+              {site.contactEmail}
             </a>
           </p>
         </div>
