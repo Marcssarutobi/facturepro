@@ -402,41 +402,6 @@ export default function ProductsPage() {
           </form>
         </DialogContent>
       </Dialog>
-
-      <Dialog open={!!entryFor} onOpenChange={(open) => !open && setEntryFor(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Entrée de stock : {entryFor?.name}</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={submitEntry} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="entry-location">Emplacement</Label>
-              <select id="entry-location" required className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm"
-                value={entry.location_id} onChange={(e) => setEntry({ ...entry, location_id: e.target.value })}>
-                {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="entry-qty">Quantité reçue</Label>
-              <Input id="entry-qty" required type="number" min="1" value={entry.quantity} onChange={(e) => setEntry({ ...entry, quantity: e.target.value })} />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="entry-batch">Numéro de lot</Label>
-                <Input id="entry-batch" value={entry.batch_number} onChange={(e) => setEntry({ ...entry, batch_number: e.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="entry-expiry">Péremption</Label>
-                <Input id="entry-expiry" type="date" required={entryFor?.tracks_expiry} value={entry.expiry_date}
-                  onChange={(e) => setEntry({ ...entry, expiry_date: e.target.value })} />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit" disabled={loading}>Ajouter au stock</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }
