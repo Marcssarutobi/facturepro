@@ -42,6 +42,7 @@ class OrganizationController extends Controller
             'email' => 'required|email|unique:organizations,email|unique:users,email',
             'phone' => 'required|string|max:20|unique:organizations,phone',
             'business_type' => 'nullable|in:boutique,supermarche,pharmacie,services',
+            'aib_unregistered' => 'sometimes|boolean',
             'admin_name' => 'nullable|string|max:255',
             'password' => 'required|string|min:8|confirmed',
             'plan' => 'required|in:free,pro,business',
@@ -182,6 +183,7 @@ class OrganizationController extends Controller
             'country' => 'nullable|string|max:255',
             'logo' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             'business_type' => 'sometimes|in:boutique,supermarche,pharmacie,services',
+            'aib_unregistered' => 'sometimes|boolean',
             'invoice_template' => ['sometimes', Rule::in(array_keys(Organization::INVOICE_TEMPLATES))],
         ]);
 

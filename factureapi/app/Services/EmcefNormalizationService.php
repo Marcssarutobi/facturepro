@@ -189,16 +189,16 @@ class EmcefNormalizationService
             $payload['reference'] = $reference;
         }
 
-        // ✅ AIB (Acompte sur Impôt sur le Bénéfice), si sélectionné.
-        // NOTE : comme pour la T.S. ci-dessus, le nom exact du champ attendu
-        // par l'API technique e-MCF est à confirmer avec la documentation
-        // technique DGI ; en attendant, l'AIB reste calculée et affichée sur
-        // la facture même si ce bloc est ignoré par l'API.
+        // Un brouillon créé avant le passage en « particulier » prend aussi les 5 %.
+        // Un avoir garde le taux de la facture d'origine.
+        if ($org->aib_unregistered && !$invoice->isCreditNote() && (float) $invoice->aib_rate !== 5.0) {
+            $invoice->update(['aib_rate' => 5, 'aib_amount' => round((float) $invoice->total_ht * 0.05, 2)]);
+        }
+
+        // ✅ AIB envoyée sous forme de groupe : A = 1 %, B = 5 %.
+        // NOTE : à confirmer par une facture d'essai sur la plateforme de test DGI.
         if ($invoice->aib_rate) {
-            $payload['aib'] = [
-                'rate'   => (float) $invoice->aib_rate,
-                'amount' => (int) round((float) $invoice->aib_amount),
-            ];
+            $payload['aib'] = (float) $invoice->aib_rate === 1.0 ? 'A' : 'B';
         }
 
         if ($invoice->customer) {

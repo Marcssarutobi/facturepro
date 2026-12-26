@@ -20,7 +20,11 @@ class Organization extends Model
         'emcef_active',  // ← nouveau
         'invoice_template', // ← design de facture choisi
         'business_type',
+        'aib_unregistered',
     ];
+
+    // AIB d'un particulier sans entreprise (acompte prélevé sur ses ventes)
+    public const AIB_UNREGISTERED_RATE = 5;
 
     // ─────────────────────────────────────────
     // Designs de facture disponibles
@@ -50,6 +54,7 @@ class Organization extends Model
         'plan_expires_at' => 'date',
         'is_active'       => 'boolean',
         'emcef_active'    => 'boolean',
+        'aib_unregistered' => 'boolean',
         'emcef_token'    => 'encrypted',
         'ifu'    => 'encrypted',
     ];

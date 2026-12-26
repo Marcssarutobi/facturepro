@@ -151,11 +151,12 @@ class InvoiceController extends Controller
             // ✅ Type e-MECeF : FV (vente locale) ou EV (vente à l'exportation)
             $type = Invoice::resolveType(false, (bool) ($validated['is_export'] ?? false));
 
-            // ✅ AIB : calculée sur le total TTC, à titre informatif (l'AIB est
-            // une retenue à la source appliquée par le client, elle ne modifie
-            // pas le montant de la facture).
-            $aibRate = isset($validated['aib_rate']) ? (float) $validated['aib_rate'] : null;
-            $aibAmount = $aibRate ? round($totalTtc * $aibRate / 100, 2) : 0;
+            // ✅ AIB : calculée hors TVA. Imposée à 5 % pour un particulier
+            // sans entreprise ; le total TTC de la facture ne change pas.
+            $aibRate = $organization->aib_unregistered
+                ? Organization::AIB_UNREGISTERED_RATE
+                : (isset($validated['aib_rate']) ? (float) $validated['aib_rate'] : null);
+            $aibAmount = $this->aibAmount($totalHt, $aibRate);
 
             $invoice = Invoice::create([
                 'customer_id' => $validated['customer_id'] ?? null,
@@ -402,6 +403,8 @@ class InvoiceController extends Controller
                 'total_ht' => $totalHt,
                 'total_tva' => $totalTva,
                 'total_ttc' => $totalTtc,
+                'aib_rate' => $invoice->aib_rate,
+                'aib_amount' => $this->aibAmount($totalHt, $invoice->aib_rate),
                 'user_id' => $request->user()->id,
                 'organization_id' => $request->user()->organization_id,
             ]);
@@ -432,6 +435,11 @@ class InvoiceController extends Controller
             'data' => $creditNote->load(['customer', 'items', 'originalInvoice']),
             'normalization' => $normalization,
         ], 201);
+    }
+
+    private function aibAmount($totalHt, $rate): float
+    {
+        return $rate ? round((float) $totalHt * (float) $rate / 100, 2) : 0;
     }
 
     // Génère un numéro de facture unique pour un avoir, dérivé du numéro d'origine.
@@ -600,6 +608,12 @@ class InvoiceController extends Controller
             if (array_key_exists('aib_rate', $validated)) {
                 $invoice->aib_rate = $validated['aib_rate'] ?? null;
             }
+            if ($request->user()->organization->aib_unregistered && !$invoice->isCreditNote()) {
+                $invoice->aib_rate = Organization::AIB_UNREGISTERED_RATE;
+            }
+            // Le validateur ne doit pas écraser le taux imposé ci-dessus
+            unset($validated['aib_rate']);
+            $invoice->aib_amount = $this->aibAmount($invoice->total_ht, $invoice->aib_rate);
 
             if (isset($validated['items'])) {
                 // Rendre l'ancien stock avant de vendre les nouvelles lignes.
@@ -630,9 +644,7 @@ class InvoiceController extends Controller
                 );
                 $totalTtc = $totalHt + $totalTva;
 
-                if ($invoice->aib_rate) {
-                    $invoice->aib_amount = round($totalTtc * (float) $invoice->aib_rate / 100, 2);
-                }
+                $invoice->aib_amount = $this->aibAmount($totalHt, $invoice->aib_rate);
 
                 foreach ($validated['items'] as $item) {
                     $item['tax_group'] = InvoiceItems::resolveTaxGroup(

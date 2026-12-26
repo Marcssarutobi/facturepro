@@ -63,17 +63,17 @@ class InvoiceMetaController extends Controller
                     [
                         'value' => null,
                         'label' => 'N/A',
-                        'when' => "Aucune retenue d'AIB. À utiliser par défaut, notamment quand le client n'a pas d'IFU renseigné.",
+                        'when' => "Aucune AIB sur cette facture.",
                     ],
                     [
                         'value' => 1,
                         'label' => 'AIB 1%',
-                        'when' => "Client professionnel détenteur d'un IFU valide, relevant du régime réel (taux réduit).",
+                        'when' => "Client immatriculé, avec un IFU.",
                     ],
                     [
                         'value' => 5,
                         'label' => 'AIB 5%',
-                        'when' => "Client professionnel détenteur d'un IFU valide, ne relevant pas du régime réel (taux normal).",
+                        'when' => "Client non immatriculé (sans IFU).",
                     ],
                 ],
                 'payment_types' => [

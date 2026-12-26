@@ -295,6 +295,7 @@
                             <td>Total TTC</td>
                             <td class="text-right">{{ $formatMoney($invoice->total_ttc) }}</td>
                         </tr>
+@include('invoices.partials.aib-row')
                     </table>
                 </td>
             </tr>
